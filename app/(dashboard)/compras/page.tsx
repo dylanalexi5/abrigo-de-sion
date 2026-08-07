@@ -6,7 +6,7 @@ export default function ComprasPage() {
     <ComingSoon 
       titulo="Gestión de Compras" 
       descripcion="Registro de facturas de proveedores, abastecimiento de materia prima y control de costos."
-      icono={Truck}
+      icono={<Truck className="h-12 w-12 text-brand-primary" />}
       tareaNumero={7}
     />
   )

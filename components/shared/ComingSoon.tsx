@@ -1,24 +1,25 @@
 'use client'
 
-import { LucideIcon, Rocket, Hammer } from 'lucide-react'
+import { ReactNode } from 'react'
+import { Hammer } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 
 interface ComingSoonProps {
   titulo: string
   descripcion: string
-  icono: LucideIcon
+  icono: ReactNode
   tareaNumero: number
 }
 
-export default function ComingSoon({ titulo, descripcion, icono: Icono, tareaNumero }: ComingSoonProps) {
+export default function ComingSoon({ titulo, descripcion, icono, tareaNumero }: ComingSoonProps) {
   return (
     <div className="h-full min-h-[70vh] flex items-center justify-center p-6">
       <Card className="max-w-md w-full p-12 text-center space-y-8 border-none shadow-none bg-transparent">
         <div className="relative mx-auto w-24 h-24">
           <div className="absolute inset-0 bg-brand-primary/10 rounded-3xl rotate-12 animate-pulse"></div>
           <div className="absolute inset-0 bg-white shadow-sm border border-brand-primary/20 rounded-3xl flex items-center justify-center">
-            <Icono className="h-12 w-12 text-brand-primary" />
+            {icono}
           </div>
         </div>
 

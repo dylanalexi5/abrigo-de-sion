@@ -6,7 +6,7 @@ export default function ReportesPage() {
     <ComingSoon 
       titulo="Reportes y Estadísticas" 
       descripcion="Análisis profundo de rentabilidad, tendencias de ventas y desempeño del inventario."
-      icono={BarChart3}
+      icono={<BarChart3 className="h-12 w-12 text-brand-primary" />}
       tareaNumero={9}
     />
   )

@@ -6,7 +6,7 @@ export default function ProveedoresPage() {
     <ComingSoon 
       titulo="Gestión de Proveedores" 
       descripcion="Registro de proveedores artesanos, catálogos de telas y materiales, y gestión de pedidos."
-      icono={Building2}
+      icono={<Building2 className="h-12 w-12 text-brand-primary" />}
       tareaNumero={7}
     />
   )

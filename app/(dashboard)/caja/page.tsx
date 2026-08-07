@@ -6,7 +6,7 @@ export default function CajaPage() {
     <ComingSoon 
       titulo="Gestión de Caja" 
       descripcion="Apertura, cierre, arqueo de caja y control de ingresos en efectivo."
-      icono={Landmark}
+      icono={<Landmark className="h-12 w-12 text-brand-primary" />}
       tareaNumero={8}
     />
   )

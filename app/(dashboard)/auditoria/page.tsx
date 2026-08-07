@@ -6,7 +6,7 @@ export default function AuditoriaPage() {
     <ComingSoon 
       titulo="Bitácora de Auditoría" 
       descripcion="Registro detallado de todas las acciones críticas realizadas en el sistema para control interno."
-      icono={Shield}
+      icono={<Shield className="h-12 w-12 text-brand-primary" />}
       tareaNumero={10}
     />
   )

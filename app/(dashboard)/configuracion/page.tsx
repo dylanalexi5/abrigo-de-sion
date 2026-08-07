@@ -6,7 +6,7 @@ export default function ConfiguracionPage() {
     <ComingSoon 
       titulo="Configuración del Sistema" 
       descripcion="Parámetros globales, gestión de usuarios, roles, permisos y backups de seguridad."
-      icono={Settings}
+      icono={<Settings className="h-12 w-12 text-brand-primary" />}
       tareaNumero={10}
     />
   )
