@@ -1,8 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const supabase = createClient(supabaseUrl, supabaseAnonKey)
+function getSupabase() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+}
 
 const BUCKET = 'product-images'
 const MAX_SIZE_MB = 5
@@ -23,7 +26,7 @@ export async function uploadProductImage(file: File, productSlug: string):
   const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${fileExt}`
   const path = `products/${productSlug}/${fileName}`
 
-  const { data, error } = await supabase.storage
+  const { data, error } = await getSupabase().storage
     .from(BUCKET)
     .upload(path, file)
 
@@ -32,7 +35,7 @@ export async function uploadProductImage(file: File, productSlug: string):
     throw new Error('No se pudo subir la imagen a Supabase Storage.')
   }
 
-  const { data: { publicUrl } } = supabase.storage
+  const { data: { publicUrl } } = getSupabase().storage
     .from(BUCKET)
     .getPublicUrl(data.path)
 
@@ -40,7 +43,7 @@ export async function uploadProductImage(file: File, productSlug: string):
 }
 
 export async function deleteProductImage(path: string): Promise<void> {
-  const { error } = await supabase.storage
+  const { error } = await getSupabase().storage
     .from(BUCKET)
     .remove([path])
 
@@ -53,7 +56,7 @@ export async function deleteProductImage(path: string): Promise<void> {
 export function getImagePublicUrl(path: string): string {
   if (path.startsWith('http')) return path
   
-  const { data: { publicUrl } } = supabase.storage
+  const { data: { publicUrl } } = getSupabase().storage
     .from(BUCKET)
     .getPublicUrl(path)
 
