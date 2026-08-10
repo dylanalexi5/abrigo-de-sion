@@ -21,6 +21,7 @@ export const GET = withAuth(async (req, { user }) => {
   try {
     const [
       ventasHoy,
+      unidadesHoy,
       ventasMes,
       ventasMesAnterior,
       cajaHoy,
@@ -36,7 +37,18 @@ export const GET = withAuth(async (req, { user }) => {
         _sum: { total_amount: true },
         _count: { id: true }
       }),
-      
+
+      // 1b. Unidades vendidas hoy (suma de items de las ventas de hoy)
+      prisma.saleItem.aggregate({
+        where: {
+          sale: {
+            created_at: { gte: startOfDay },
+            status: 'COMPLETADA'
+          }
+        },
+        _sum: { quantity: true }
+      }),
+
       // 2. Ventas Mes Actual
       prisma.sale.aggregate({
         where: {
@@ -90,7 +102,7 @@ export const GET = withAuth(async (req, { user }) => {
         ventasHoy: {
           total: ventasHoy._sum.total_amount || 0,
           transacciones: ventasHoy._count.id || 0,
-          unidades: 0 // Placeholder: requiere join o consulta compleja si SaleItem no está en aggregate
+          unidades: unidadesHoy._sum.quantity || 0
         },
         ventasMes: {
           total: totalMes,
