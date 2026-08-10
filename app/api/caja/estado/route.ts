@@ -25,7 +25,11 @@ export const GET = withAuth(async () => {
         status: true,
         opening_balance: true,
         opened_at: true,
-        opened_by: true
+        opened_by: true,
+        total_cash_sales: true,
+        total_nequi_sales: true,
+        total_bancolombia_sales: true,
+        total_transfer_sales: true
       },
       orderBy: {
         opened_at: 'desc'
@@ -36,7 +40,18 @@ export const GET = withAuth(async () => {
       data: {
         isOpen: cashRegister?.status === 'ABIERTA',
         status: cashRegister?.status || 'SIN_ABRIR',
-        id: cashRegister?.id || null
+        id: cashRegister?.id || null,
+        opening_balance: cashRegister?.opening_balance ?? null,
+        opened_at: cashRegister?.opened_at ?? null,
+        expected_cash_balance: cashRegister
+          ? cashRegister.opening_balance + cashRegister.total_cash_sales
+          : null,
+        totals: cashRegister ? {
+          efectivo: cashRegister.total_cash_sales,
+          nequi: cashRegister.total_nequi_sales,
+          bancolombia: cashRegister.total_bancolombia_sales,
+          transferencia: cashRegister.total_transfer_sales
+        } : null
       }
     })
   } catch (error) {

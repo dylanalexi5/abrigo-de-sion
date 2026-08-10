@@ -1,13 +1,17 @@
-import ComingSoon from '@/components/shared/ComingSoon'
-import { Landmark } from 'lucide-react'
+import { getSession } from '@/lib/auth/session'
+import { redirect } from 'next/navigation'
+import { CajaView } from '@/components/caja/CajaView'
 
-export default function CajaPage() {
-  return (
-    <ComingSoon 
-      titulo="Gestión de Caja" 
-      descripcion="Apertura, cierre, arqueo de caja y control de ingresos en efectivo."
-      icono={<Landmark className="h-12 w-12 text-brand-primary" />}
-      tareaNumero={8}
-    />
-  )
+export default async function CajaPage() {
+  const session = await getSession()
+
+  if (!session) {
+    redirect('/login')
+  }
+
+  if (!['SUPERADMIN', 'ADMIN', 'VENDEDOR'].includes(session.role)) {
+    redirect('/unauthorized')
+  }
+
+  return <CajaView />
 }
