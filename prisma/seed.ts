@@ -205,29 +205,24 @@ async function main() {
     }
     console.log('✅ Compras creadas')
 
-    // 7. Apertura de Caja (Hoy)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-
-    const cashRegister = await prisma.cashRegister.create({
-        data: {
-            date: today,
-            opened_by: seller.id,
-            opening_balance: 100000,
-            status: 'ABIERTA',
-        }
-    })
-    console.log('✅ Caja abierta')
-
-    // 8. Ventas (Distribuidas en los últimos 3 meses)
+    // 7. Ventas históricas (Distribuidas en los últimos 3 meses)
+    //
+    // A propósito NO se abre una caja para "hoy" acá: eso bloqueaba el
+    // paso "Abrir Caja" del flujo documentado en el README (CashRegister.date
+    // es @unique por día, así que si el seed ya abrió una con base 100000,
+    // abrir una nueva con base 50000 como dice el README era imposible).
+    // Dejamos que abrir la caja de hoy sea el primer paso real que hace
+    // quien prueba la app, tal como está documentado.
     const paymentMethods = ['EFECTIVO', 'NEQUI', 'BANCOLOMBIA', 'TRANSFERENCIA']
 
     let currentInvoiceNum = 1
 
     for (let i = 0; i < 30; i++) {
         const saleDate = new Date()
-        // Restar hasta 90 días aleatoriamente
-        saleDate.setDate(saleDate.getDate() - Math.floor(Math.random() * 90))
+        // Restar entre 1 y 89 días (nunca 0): estas son ventas HISTÓRICAS,
+        // deben quedar estrictamente en el pasado para no chocar con la
+        // caja de "hoy" que abre quien prueba la app.
+        saleDate.setDate(saleDate.getDate() - (Math.floor(Math.random() * 89) + 1))
 
         const numItems = Math.floor(Math.random() * 4) + 1
         const saleItems = []
@@ -268,7 +263,6 @@ async function main() {
             })
         }
 
-        const isToday = saleDate.toDateString() === new Date().toDateString()
         const paymentMethod = paymentMethods[Math.floor(Math.random() * paymentMethods.length)]
 
         await prisma.sale.create({
@@ -276,7 +270,7 @@ async function main() {
                 invoice_number: `V-2026-${currentInvoiceNum.toString().padStart(4, '0')}`,
                 type: 'MOSTRADOR',
                 seller_id: seller.id,
-                cash_register_id: isToday ? cashRegister.id : null,
+                cash_register_id: null, // ventas históricas, no ligadas a la caja de hoy
                 customer_id: i % 5 === 0 ? customers[Math.floor(Math.random() * customers.length)].id : null,
                 subtotal: totalAmount,
                 total_amount: totalAmount,
