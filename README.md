@@ -184,7 +184,7 @@ Cada tecnología fue elegida por una razón específica (no son modas). Aquí es
 ```
 1. Vendedor abre POS (página /dashboard/pos)
    ↓
-2. Busca producto "Ruana Beige M" → aparece en carrito
+2. Busca producto "Ruana Botones Café M" → aparece en carrito
    ↓
 3. Ingresa cantidad (3) → se suma al carrito (Zustand)
    ↓
@@ -366,18 +366,20 @@ npm run dev
    - Verifica que aparezca badge "Abierta" en verde
 
 5. **Ir a POS** (Punto de Venta):
-   - Busca "Ruana"
+   - Busca "Ruana Clásica Cruzada" (color Crudo, $85,000)
    - Agrega cantidad 1
-   - Aplica descuento (ej: 10%)
+   - Aplica descuento 10% → queda en $76,500
    - Selecciona "Efectivo"
    - Click "Cobrar"
    - Verifica: número de venta, se actualizó el carrito
 
 6. **Volver a Caja**:
-   - Verifica que "Efectivo esperado" ahora incluye la venta
-   - Ingresa conteo físico: `59500` (base 50k + venta 9.5k)
+   - Verifica que "Efectivo esperado" ahora incluye la venta: `50000 + 76500 = 126500`
+   - Ingresa conteo físico: `126500`
    - Click "Cerrar caja"
    - Verifica: arqueo "Cuadrada" en azul (coincidió)
+
+> Estos números (producto, precio, descuento) son los del set de datos que carga `npm run prisma:seed` — si cambiaste el seed, ajusta el ejemplo de acuerdo a los productos y precios que quedaron cargados.
 
 ---
 
