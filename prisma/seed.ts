@@ -1,3 +1,8 @@
+// Carga .env explícitamente: a diferencia de Next.js, ts-node no inyecta
+// automáticamente las variables de entorno del proyecto. Sin esto,
+// DATABASE_URL queda undefined y Prisma falla con "Environment variable
+// not found: DATABASE_URL" al correr `npm run prisma:seed` directo.
+import 'dotenv/config'
 import { PrismaClient, ProductCategory, PaymentMethod } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 
