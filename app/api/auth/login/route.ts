@@ -72,29 +72,28 @@ export async function POST(request: Request) {
 
     let authUserId: string
 
+    // Rol e id interno van en app_metadata: solo el servidor (service_role) lo
+    // puede escribir, y Supabase lo incluye en el JWT, donde lo leen
+    // getSession() y las políticas RLS. user_metadata lo puede editar el propio
+    // usuario desde el navegador, así que no sirve para permisos.
+    const authorization = { role: user.role, internal_user_id: user.id }
+
     if (!existingAuthUser) {
       // Crear usuario en auth de Supabase
       const { data: newUser, error: createError } = await supabaseAdmin.auth.admin.createUser({
         email: user.email,
         email_confirm: true,
-        user_metadata: { 
-          name: user.name, 
-          role: user.role, 
-          user_role: user.role, // Para que la función SQL get_user_role() lo lea
-          internal_user_id: user.id 
-        }
+        app_metadata: authorization,
+        user_metadata: { name: user.name },
       })
       if (createError) throw createError
       authUserId = newUser.user.id
     } else {
       // Actualizar metadata del usuario existente
       await supabaseAdmin.auth.admin.updateUserById(existingAuthUser.id, {
-        user_metadata: { 
-          name: user.name, 
-          role: user.role, 
-          user_role: user.role,
-          internal_user_id: user.id 
-        }
+        app_metadata: authorization,
+        // Borra el rol y el id que versiones anteriores guardaban aquí.
+        user_metadata: { name: user.name, role: null, user_role: null, internal_user_id: null },
       })
       authUserId = existingAuthUser.id
     }
