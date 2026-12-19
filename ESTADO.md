@@ -1,51 +1,37 @@
-# Estado del Proyecto: Abrigo de Sión
+# Estado del proyecto
 
-Este documento resume la implementación actual del ERP interno para "El Abrigo de Sión".
+Revisado contra el código el 19 de diciembre de 2026. "Funcional" quiere decir que la página llama a rutas de API con lógica real sobre la base de datos; "Próximamente" quiere decir que la página solo muestra el componente `ComingSoon`.
 
-## 🚀 Infraestructura Base
-- **Frontend**: Next.js 16.1.7 con App Router y Turbopack habilitado.
-- **Base de Datos**: Supabase PostgreSQL con Prisma ORM (Preview Feature: driverAdapters).
-- **Estilos**: Tailwind CSS v4 con paleta de marca integrada.
-- **Componentes**: Base UI (Radix/Floating UI primitives) + shadcn/ui.
+## Páginas (`app/(dashboard)/`)
 
-## 📂 Rutas y Páginas (`app/`)
-### Autenticación (`(auth)/`)
-- `login/`: **Funcional**. Implementa inicio de sesión con JWT persistente en cookies.
-### Dashboard (`(dashboard)/`)
-- `dashboard/`: **Placeholder**. Muestra KPIs básicos (estáticos) y estructura de tarjetas.
-- `pos/`: **Funcional**. Punto de venta rápido con búsqueda, carrito y checkout.
-- `productos/`: **Placeholder**. Estructura base para gestión de catálogo e inventario.
-- `ventas/`: **Placeholder**. Estructura base para historial y facturación.
-- `compras/`: **Placeholder**. Estructura base para pedidos y proveedores.
-- `caja/`: **Placeholder**. Estructura base para arqueos y turnos.
-- `reportes/`: **Placeholder**. Estructura base para analítica.
-- `clientes/`: **Placeholder**. Estructura base para CRM.
-- `inventario/`: **Placeholder**. Estructura base para stock físico.
-- `configuracion/`: **Placeholder**. Estructura base para ajustes del sistema.
+| Página | Estado | Vista y API |
+| :--- | :--- | :--- |
+| `dashboard` | Funcional | `DashboardView` → `/api/dashboard/*` (KPIs, ventas diarias, por categoría, métodos de pago, top productos, alertas) |
+| `pos` | Funcional | `PosContainer` → `/api/pos/productos`, `/api/pos/checkout` |
+| `productos` | Funcional | `ProductosView` → `/api/productos`, variantes, imagen en Supabase Storage |
+| `inventario` | Funcional, sin enlace en el menú | `InventarioView` → `/api/inventario/movimientos`, `/api/inventario/ajuste` |
+| `caja` | Funcional | `CajaView` → `/api/caja/estado`, `/abrir`, `/cerrar` |
+| `ventas` | Próximamente | — |
+| `compras` | Próximamente | — |
+| `proveedores` | Próximamente | — |
+| `clientes` | Próximamente | — |
+| `reportes` | Próximamente | — |
+| `configuracion` | Próximamente | — |
+| `auditoria` | Próximamente | Los registros sí se guardan en `audit_logs` |
 
-## 🛠️ APIs Implementadas (`app/api/`)
-- `api/auth/`: Rutas de login, logout y perfil de usuario actual (`/me`).
-- `api/caja/`: Endpoint para consultar el estado de la caja diaria.
-- `api/alertas/`: Endpoint para notificaciones del sistema.
-- `api/search/`: Endpoint de búsqueda global multientidad.
+## Autenticación
 
-## 🧩 Componentes Disponibles (`components/`)
-### Compartidos (`shared/`)
-- `DashboardLayout`: Integración de Sidebar/Header con protección de rutas.
-- `Sidebar`: Navegación dinámica filtrada por roles (SUPERADMIN, VENDEDOR, etc.).
-- `Header`: Barra superior con breadcrumbs y selector de perfil.
-- `DataTable`: Componente genérico con soporte para skeletons de carga.
-- `ConfirmDialog`: Modal global de confirmación de acciones.
-- `StatusBadge` y `CurrencyDisplay`: Formateadores visuales temáticos.
-- `PageHeader`, `LoadingSpinner`, `EmptyState`.
+- Login con contraseña contra el hash bcrypt de `users` (Prisma) y sincronización con Supabase Auth (`app/api/auth/login`).
+- Rol e id interno en `app_metadata`; el servidor verifica con `getUser()` (`lib/auth/session.ts`, `proxy.ts`).
 
-## 🗃️ Modelo de Datos (Prisma)
-- **Usuarios y Seguridad**: `User`, `AuditLog`.
-- **Negocio**: `Product`, `ProductVariant`, `Supplier`, `Customer`.
-- **Transacciones**: `Sale`, `SaleItem`, `Purchase`, `PurchaseItem`.
-- **Operación**: `CashRegister`, `StockMovement`, `StoreSettings`, `SystemAlert`.
+## Base de datos
 
-## ⚠️ Pendiente
-- Implementación de lógica de negocio real en los módulos placeholder.
-- Conexión de dashboards con KPIs reales desde la base de datos (✅ Implementado).
-- Corrección de errores de hidratación detectados en el Header.
+- Esquema en `prisma/schema.prisma`, aplicado con `prisma db push` (todavía sin migraciones versionadas).
+- RLS: `supabase/migrations/001_rls_policies.sql` (14 tablas) y `003_rol_desde_app_metadata.sql` para bases que ya tenían la 001.
+- Storage: `002_storage_buckets.sql`.
+
+## Calidad
+
+- Tests con Vitest (`npm test`): unitarios y de integración contra PostgreSQL (`TEST_DATABASE_URL`).
+- CI en GitHub Actions: `tsc`, tests y `npm audit --omit=dev`.
+- `npx eslint .` todavía reporta problemas heredados.

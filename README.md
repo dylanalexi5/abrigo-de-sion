@@ -1,475 +1,139 @@
-# El Abrigo de Sión — Sistema ERP/POS
+# El Abrigo de Sión — ERP y punto de venta
 
-<div align="center">
+Sistema de gestión y punto de venta para una tienda pequeña de ropa artesanal de lana (ruanas, chaquetas, bufandas y cobijas). Está hecho con **Next.js 16**, **Prisma 6**, **PostgreSQL en Supabase** y **Supabase Auth**.
 
-**Sistema integral de gestión y punto de venta para tiendas de ropa artesanal**
-
-Autenticación por roles • Punto de venta transaccional • Inventario en tiempo real • Dashboard con KPIs • Auditoría integrada
-
-[Empezar](#empezar-en-local) • [Arquitectura](#arquitectura) • [Módulos](#módulos-implementados) • [Roadmap](#roadmap) • [Stack](#stack-técnico)
-
-</div>
+Es un proyecto en desarrollo: el punto de venta, el inventario, la caja diaria y el panel de indicadores funcionan; ventas, compras, clientes, proveedores, reportes, configuración y la pantalla de auditoría todavía son pantallas de "Próximamente". [ESTADO.md](ESTADO.md) tiene el detalle por archivo.
 
 ---
 
-## Descripción del Proyecto
+## Qué funciona hoy
 
-**El Abrigo de Sión** es un sistema empresarial (ERP) diseñado para gestionar completamente una tienda de ropa artesanal de lana. Desde la venta en punto de venta hasta la gestión de inventario, control de caja y análisis de negocio en tiempo real.
+| Módulo | Estado | Dónde está |
+| :--- | :--- | :--- |
+| Inicio de sesión y roles | ✅ | `app/api/auth/`, `lib/auth/` |
+| Punto de venta (POS) | ✅ | `app/(dashboard)/pos`, `app/api/pos/` |
+| Productos y variantes | ✅ | `app/(dashboard)/productos`, `app/api/productos/` |
+| Inventario: ajustes y movimientos | ✅ | `app/(dashboard)/inventario`, `app/api/inventario/` |
+| Caja diaria: apertura, resumen y cierre con arqueo | ✅ | `app/(dashboard)/caja`, `app/api/caja/` |
+| Panel con indicadores y gráficas | ✅ | `app/(dashboard)/dashboard`, `app/api/dashboard/` |
+| Registro de auditoría (backend) | ✅ | `lib/auth/audit.ts` y las rutas que escriben |
+| Historial de ventas, compras, clientes, proveedores, reportes, configuración, auditoría (pantalla) | 🔜 Próximamente | Las páginas muestran `ComingSoon`; los modelos ya existen en `prisma/schema.prisma` |
 
-El proyecto surge de una necesidad real: una pequeña tienda de ruanas, chaquetas, bufandas y cobijas hechas a mano necesitaba:
-- Un sistema de ventas rápido y confiable que no pierda datos
-- Control exacto del inventario para saber qué está disponible
-- Reconciliación de caja al cierre del día (que cuadren los números)
-- Visibilidad del negocio: cuánto se vendió, cuánto se ganó, dónde están los cuellos de botella
-- Seguridad: quién hizo qué, cuándo y por qué (auditoría)
+**Roles:** `SUPERADMIN`, `ADMIN`, `VENDEDOR` y `BODEGA`. Los permisos por acción están en `lib/auth/permissions.ts` (por ejemplo, solo `SUPERADMIN`, `ADMIN` y `VENDEDOR` pueden vender).
 
-Este no es un software genérico — está construido específicamente para este caso de uso, con decisiones técnicas que priorizan **exactitud**, **transaccionalidad** y **trazabilidad** sobre funcionalidades generales.
+**Punto de venta:** búsqueda de productos, carrito (Zustand), descuento fijo en pesos y pago en efectivo, Nequi, Bancolombia o transferencia. El checkout exige caja abierta.
 
----
+**Inventario:** productos con variantes por talla y color, stock por variante, imagen del producto (Supabase Storage) y ajustes manuales con motivo. Un ajuste que deja el stock en o por debajo del mínimo crea una alerta.
 
-## Estado del Proyecto
+**Caja:** se abre con una base en efectivo; el resumen suma las ventas por método de pago. Al cerrar se cuenta el efectivo: si coincide con base + ventas en efectivo queda `CUADRADA`; si no, `DESCUADRADA` con la diferencia.
 
-Este es un **proyecto en desarrollo activo**, no un sistema completamente terminado. La siguiente sección es honesta sobre qué funciona hoy en producción, para no prometer lo que no existe.
-
-### ✅ Implementado y Funcional
-
-#### 1. **Autenticación y Control de Acceso**
-- Sistema de roles granular: `SUPERADMIN`, `ADMIN`, `VENDEDOR`, `BODEGA`
-- Integración Supabase Auth con sesión propia y permisos por recurso/acción
-- Cada usuario tiene credenciales seguras (bcrypt)
-- Diferencia clara entre operaciones: quién puede abrir caja, quién puede crear usuarios, quién solo vende
-
-#### 2. **Punto de Venta (POS) — 100% Funcional**
-El corazón del sistema. Vendedores pueden:
-- **Construir órdenes**: seleccionar productos, cantidades, variantes (talla/color)
-- **Aplicar descuentos**: descuento fijo en pesos o porcentaje
-- **Múltiples métodos de pago**: efectivo, Nequi, Bancolombia, transferencia
-- **Checkout transaccional**: 
-  - Valida stock disponible (impide vender más de lo que hay)
-  - Descuenta automáticamente del inventario
-  - Genera número de venta secuencial
-  - Registra todos los ítems vendidos con precio, cantidad, variante
-  - Actualiza totales de caja por método de pago
-  - **Todo en una sola transacción DB**: si algo falla, se revierten todos los cambios (no hay ventas "huérfanas")
-
-#### 3. **Gestión de Inventario**
-- **CRUD de productos** con múltiples variantes (talla: S/M/L/XL, color: Beige/Marrón/Gris)
-- **Stock por variante**: saber exactamente cuántas ruanas talla L hay en la tienda
-- **Ajustes manuales** con notas (ej: "Inventario inicial", "Pérdida por daño", "Devolución cliente")
-- **Alertas de stock bajo**: configurables por producto, notifica si el inventario cae bajo el umbral
-
-#### 4. **Caja Diaria — Reconciliación Automática**
-- **Apertura de caja**: establecer base inicial en efectivo (ej: $50,000)
-- **Resumen en tiempo real** mientras transcurre el día:
-  - Ventas en **efectivo** (suma de todas las ventas en efectivo)
-  - Ventas por **Nequi** (para auditoría, aunque el dinero no entra a caja)
-  - Ventas por **Bancolombia** (idem)
-  - Transferencias
-  - **Efectivo esperado** = base inicial + ventas en efectivo
-- **Cierre con arqueo**:
-  - Vendedor/admin cuenta el efectivo físico en caja
-  - Sistema compara: ¿conteo físico = esperado?
-  - **Cuadrada** (coincide): ✓ cierre exitoso, badge verde
-  - **Descuadrada** (hay diferencia): ⚠️ aviso en naranja, se registra la discrepancia
-
-#### 5. **Dashboard Ejecutivo**
-Panel principal con KPIs reales, actualizados en tiempo real:
-- **Ventas del día** (cantidad en pesos)
-- **Ganancias del día** (precio venta - costo)
-- **Unidades vendidas** (cantidad de artículos)
-- **Stock crítico**: productos con inventario bajo (rojo = muy bajo)
-- **Alertas**: cambios importantes que necesitan atención
-
-*Nota: Los números NO son datos de ejemplo — se calculan contra la base de datos real cada vez que se carga.*
-
-#### 6. **Auditoría Integrada**
-Cada operación relevante queda registrada automáticamente:
-- Cada venta (qué se vendió, a quién, por cuánto, método de pago)
-- Cada ajuste de inventario (qué cambió, quién lo hizo, por qué)
-- Cada apertura/cierre de caja (cuándo fue, cuál fue el balance)
-- Cada cambio de producto (precio anterior → nuevo precio, stock anterior → nuevo)
-
-Cada registro de auditoría contiene:
-- Usuario que hizo la acción
-- IP desde donde se realizó
-- Valores antes y después (para detectar cambios no autorizados)
-- Timestamp exacto
+**Auditoría:** se registran inicio y cierre de sesión, ventas, apertura y cierre de caja, ajustes de stock, cambios de productos y variantes, y alertas. Los registros que pasan por `logAudit` guardan también la IP y el navegador.
 
 ---
 
-## Módulos Implementados (Desglose Técnico)
+## Cómo funciona una venta
 
-| Módulo | Estado | Detalles |
-|--------|--------|----------|
-| **Autenticación** | ✅ Completo | Login, logout, sesión, roles, permisos granulares |
-| **POS (Venta)** | ✅ Completo | Carrito, checkout transaccional, múltiples métodos de pago |
-| **Inventario** | ✅ Completo | CRUD de productos, variantes, stock por variante, alertas |
-| **Caja** | ✅ Completo | Apertura, resumen en vivo, cierre con arqueo automático |
-| **Dashboard** | ✅ Completo | KPIs reales, alertas, stock crítico |
-| **Auditoría** (backend) | ✅ Completo | Logging automático de operaciones |
-| **Historial de Ventas** | 🔄 Próximo | POS ya genera datos; falta UI para consultar |
-| **Compras a Proveedores** | ⏳ Pendiente | Modelo en schema; falta flujo completo |
-| **Gestión de Clientes** | ⏳ Pendiente | CRUD de clientes (modelo existe, falta UI) |
-| **Gestión de Proveedores** | ⏳ Pendiente | CRUD de proveedores |
-| **Reportes Avanzados** | ⏳ Pendiente | Gráficos de tendencias, análisis por período |
-| **Auditoría (UI)** | ⏳ Pendiente | Logs ya se guardan; falta pantalla de consulta |
-
----
-
-## Roadmap
-
-### Fase 2 (Próximo)
-- [ ] **Ventas - Historial**: Listar todas las ventas del día/mes con filtros (método pago, producto, cliente)
-- [ ] **Compras**: Crear orden de compra, recibir en inventario, registrar gasto
-
-### Fase 3
-- [ ] **Clientes**: CRUD, histórico de compras, descuentos por volumen
-- [ ] **Proveedores**: CRUD, histórico de compras, alertas de stock bajo
-
-### Fase 4
-- [ ] **Reportes**: Gráficos de ventas, tendencias, rentabilidad por producto
-- [ ] **Configuración**: Ajustes de tienda, usuarios, alertas personalizadas
-
-### Deudas Técnicas Conocidas
-- **Sin tests automatizados** (unitarios, integración, e2e) — antes de producción crítico
-- **npm audit**: existen vulnerabilidades en dependencias — correr `npm audit fix` antes de producción
-- **Autenticación dual**: actualmente sincroniza usuario vs Supabase Auth en cada login (fricción arquitectónica)
-- **Migraciones Prisma**: usando `db push` en dev; pasar a migraciones versionadas (`migrate deploy`) antes de producción
-- **Secrets en git history**: limpiar con `git filter-repo` si hubo exposiciones previas
-
----
-
-## Stack Técnico
-
-Cada tecnología fue elegida por una razón específica (no son modas). Aquí están las librerías **realmente usadas** en el código:
-
-### Backend (Node.js / Next.js Route Handlers)
-- **Framework**: Next.js 16 (App Router) — API endpoints type-safe en TypeScript
-- **ORM**: Prisma 6 — migraciones, type-safe queries, transacciones ACID
-- **Base de datos**: PostgreSQL via Supabase — confiable, transaccional, perfecta para datos críticos
-- **Validación**: Zod — schemas que validan en runtime (no solo en compilación)
-
-**Por qué estas elecciones:**
-- Prisma fuerza exactitud en queries y maneja transacciones automáticamente (crítico para POS)
-- PostgreSQL ofrece ACID compliance — si una venta falla, se revierten todos los cambios
-- Zod valida input del cliente antes de tocar la base de datos (seguridad + confiabilidad)
-
-### Frontend (React)
-- **Framework**: React 19 + TypeScript strict mode
-- **Gestión de estado**: 
-  - Zustand (carrito del POS — estado local y efímero)
-  - TanStack Query v5 (fetching, caché, invalidación automática de datos)
-- **Validación de formularios**: React Hook Form + Zod
-- **UI Components**: Tailwind CSS v4 + componentes propios (estilo shadcn/ui)
-- **Notificaciones**: Sonner (toasts elegantes para feedback)
-- **Gráficos**: Recharts (KPIs en dashboard)
-
-**Por qué estas elecciones:**
-- Zustand es minimalista pero poderoso para estado simple (no overkill como Redux)
-- React Query maneja caché y actualizaciones automáticas — los datos siempre están frescos
-- Tailwind permite componentes customizados sin CSS bloat
-- TypeScript strict mode atrapa errores en compilación que rompen en producción
-
-### DevOps / Infraestructura
-- **Hosting**: Vercel (auto-deploy desde git, serverless)
-- **Base de datos**: Supabase (PostgreSQL + Auth + almacenamiento, plan gratis viable)
-- **Auth**: Supabase Auth + sesión propia (cookies seguras, roles custom)
-
----
-
-## Arquitectura
-
-### Flujo de una Venta (Caso de Uso Real)
-
-```
-1. Vendedor abre POS (página /dashboard/pos)
-   ↓
-2. Busca producto "Ruana Botones Café M" → aparece en carrito
-   ↓
-3. Ingresa cantidad (3) → se suma al carrito (Zustand)
-   ↓
-4. Aplica descuento 10% → se calcula en el carrito
-   ↓
-5. Selecciona método: "Nequi"
-   ↓
-6. Click "Cobrar" → POST /api/pos/checkout
-   ↓
-7. Backend (Prisma transaction):
-   - Valida stock disponible (¿hay 3 ruanas?)
-   - Descuenta del inventario
-   - Crea registro Sale (venta maestra)
-   - Crea registros SaleItem (cada línea)
-   - Actualiza CashRegister totals
-   - Registra en audit_logs
-   - COMMIT todo junto (si algo falla, ← ROLLBACK)
-   ↓
-8. Frontend recibe confirmación + número de venta
-   ↓
-9. Imprime factura (datos de la venta)
-   ↓
-10. Carrito se limpia → listo para siguiente venta
+```mermaid
+flowchart TD
+    A[Carrito en el POS] --> B[POST /api/pos/checkout]
+    B --> C{Sesión verificada y<br/>permiso ventas.crear}
+    C -->|no| X[401 / 403]
+    C -->|sí| D{Cuerpo válido<br/>Zod}
+    D -->|no| Y[400]
+    D -->|sí| E{Caja abierta hoy<br/>hora de Bogotá}
+    E -->|no| Z[400 CASH_REGISTER_CLOSED]
+    E -->|sí| F[Transacción Prisma]
+    F --> G[Por cada ítem: descuenta stock<br/>solo si alcanza, y registra el movimiento]
+    G --> H[Crea la venta y sus ítems<br/>y suma al total de la caja]
+    H --> I[Commit]
+    I --> J[Registro de auditoría]
 ```
 
-**Por qué una transacción atómica:** Si el servidor falla después de descontar stock pero antes de crear la Sale, estaríamos con stock errado y sin registro de venta. Con transacciones Prisma, o todo se guarda o nada.
-
-### Estructura de Directorios
-
-```
-app/
-  (auth)/                     # Páginas públicas
-    login/page.tsx
-    logout/page.tsx
-  (dashboard)/                # Páginas protegidas (requieren sesión)
-    dashboard/page.tsx        # KPIs principales
-    pos/page.tsx              # Punto de venta
-    inventario/page.tsx       # Productos y stock
-    caja/page.tsx             # Apertura/cierre de caja
-    ventas/page.tsx           # [Próximo] Historial de ventas
-    ...
-  api/
-    auth/[action]/route.ts    # Login, logout, register
-    pos/checkout/route.ts     # Transacción de venta
-    caja/abrir/route.ts       # Abrir caja del día
-    caja/cerrar/route.ts      # Cerrar caja con arqueo
-    caja/estado/route.ts      # Obtener estado actual
-    inventario/[id]/route.ts  # CRUD productos
-    dashboard/kpis/route.ts   # Datos para dashboard
-    ...
-
-components/
-  shared/                     # Componentes reutilizables
-    PageHeader.tsx            # Encabezado de página
-    ProtectedRoute.tsx        # Guard de autenticación
-  pos/
-    PosCart.tsx               # Carrito de compras
-    PosCheckout.tsx           # Checkout
-  inventario/
-    ProductForm.tsx           # Crear/editar producto
-    StockAdjustment.tsx       # Ajustar stock
-  caja/
-    CajaView.tsx              # Apertura/cierre de caja
-  ...
-
-hooks/
-  pos/use-pos.ts              # React Query para POS
-  inventario/use-inventario.ts
-  caja/use-caja.ts
-  ...
-
-lib/
-  auth/
-    session.ts                # Gestión de sesión
-    permissions.ts            # Control de acceso por rol
-    guards.ts                 # Middleware de protección
-  prisma/
-    client.ts                 # Cliente de Prisma
-  validations/
-    pos.schemas.ts            # Zod schemas para POS
-    inventario.schemas.ts
-    caja.schemas.ts
-  utils/
-    format.ts                 # Formateo de dinero, fechas
-    ...
-
-prisma/
-  schema.prisma               # Modelo de datos (tablas)
-  seed.ts                     # Datos de prueba
-```
+- El stock se descuenta con un `UPDATE ... WHERE stock >= cantidad`: si dos ventas compiten por la última unidad, solo una pasa. Hay un test con cinco ventas simultáneas sobre stock 1.
+- Si falta stock, el producto está inactivo o el descuento es mayor que el total, se deshace todo y responde `400 VENTA_INVALIDA`.
+- El número de factura es `FAC-AAAAMMDD-NNNN`. Se calcula con `count() + 1` y, si choca con otro, se reintenta la transacción hasta 5 veces.
+- El registro de auditoría de la venta se escribe **después** del commit, no dentro de la transacción.
 
 ---
 
-## Empezar en Local
+## Seguridad
+
+- **Sesión:** el servidor verifica el usuario con `supabase.auth.getUser()` y toma el rol y el id interno de `app_metadata`, que solo el servidor puede escribir. El login (`app/api/auth/login/route.ts`) compara la contraseña con el hash bcrypt de la tabla `users` y sincroniza el usuario con Supabase Auth.
+- **Permisos:** las rutas de API, salvo el login, revisan la sesión (`withAuth` en `lib/auth/guards.ts`), y las que cambian ventas, caja, productos o inventario revisan además el permiso del rol. Las páginas revisan la sesión en el servidor, y `proxy.ts` agrega encabezados de seguridad y bloquea rutas por rol.
+- **RLS:** `supabase/migrations/001_rls_policies.sql` activa Row Level Security en las 14 tablas. La app escribe con la conexión de Prisma, que no pasa por RLS; las políticas protegen el acceso directo con la llave pública de Supabase.
+- **Validación:** los cuerpos de login, caja, productos, ajustes de inventario y checkout se validan con Zod (`lib/validations/`).
+
+---
 
 ## Empezar en local
 
-### Opción A: Setup Rápido (Recomendado)
+**Requisitos:** Node.js 20 o más nuevo y un proyecto de Supabase (gratis). El login usa Supabase Auth, así que no basta con un PostgreSQL suelto para usar la app; para los tests, sí.
 
-**Requisitos previos:**
-- Node.js 20+ ([descargar](https://nodejs.org/))
-- PostgreSQL (recomendado: [Supabase gratis](https://supabase.com) — incluye 2GB almacenamiento)
-
-**1. Clonar y entrar al directorio:**
 ```bash
 git clone https://github.com/dylanalexi5/abrigo-de-sion.git
 cd abrigo-de-sion
+cp .env.example .env        # completa las 5 variables con los datos de tu proyecto de Supabase
+npm install                 # también genera el cliente de Prisma
+npx prisma db push          # crea las tablas
+npm run prisma:seed         # datos de prueba
+npm run dev                 # http://localhost:3000
 ```
 
-**2. Configurar variables de entorno:**
-```bash
-cp .env.example .env
-```
+Después de `prisma db push`, corre en el SQL Editor de Supabase, en este orden: `supabase/migrations/001_rls_policies.sql`, `002_storage_buckets.sql` y `003_rol_desde_app_metadata.sql`.
 
-Luego edita `.env` con tus credenciales de Supabase:
-- Entra a tu proyecto Supabase → **Settings → Database**
-  - Copia `Connection pooling string` → `DATABASE_URL`
-  - Copia `Direct connection string` → `DIRECT_URL`
-- **Settings → API**
-  - Copia `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
-  - Copia `anon public` → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-  - Copia `service_role` → `SUPABASE_SERVICE_ROLE_KEY`
+El seed crea 2 usuarios, 5 productos con 10 variantes, 2 clientes, proveedores, compras y 30 ventas de ejemplo. No abre la caja.
 
-**3. Instalar dependencias y preparar BD:**
-```bash
-npm install                 # Instala dependencias + genera Prisma Client (automático)
-npx prisma db push        # Crea todas las tablas en PostgreSQL
-npm run prisma:seed       # Carga datos de prueba
-```
+| Rol | Correo | Contraseña |
+| :--- | :--- | :--- |
+| SUPERADMIN | `admin@abrigodesion.co` | `Admin2026!` |
+| VENDEDOR | `vendedor@abrigodesion.co` | `Vend2026!` |
 
-**4. Iniciar servidor de desarrollo:**
-```bash
-npm run dev
-```
+Son credenciales de desarrollo; el primer inicio de sesión de cada uno crea su usuario en Supabase Auth.
 
-Abre [http://localhost:3000](http://localhost:3000) en el navegador.
+### Prueba de 5 minutos
+
+1. Entra como `vendedor@abrigodesion.co`.
+2. En **Caja**, abre la caja con base `50000`.
+3. En **Punto de venta**, agrega *Ruana Clásica Cruzada* (Crudo, $85.000), pon un descuento de `8500` y cobra en **Efectivo**. El total queda en $76.500.
+4. Vuelve a **Caja**: el efectivo esperado es `126500`. Cierra con ese conteo y queda **Cuadrada**.
 
 ---
 
-### Usuarios de Prueba Incluidos
-
-Después de `npm run prisma:seed`, puedes loguear con cualquiera de estos:
-
-| Rol | Email | Password | Acceso |
-|-----|-------|----------|--------|
-| SUPERADMIN | `admin@abrigodesion.co` | `Admin2026!` | Todo el sistema |
-| VENDEDOR | `vendedor@abrigodesion.co` | `Vend2026!` | POS + Inventario + Caja |
-
-**Nota:** Estas son credenciales de desarrollo local. Nunca uses en producción.
-
----
-
-### Opción B: Setup con Docker (Si tienes Docker)
+## Tests
 
 ```bash
-docker compose up -d          # Inicia PostgreSQL localmente
-cp .env.example .env          # Configurar localhost connection
-npm install
-npx prisma db push
-npm run prisma:seed
-npm run dev
+npm test
 ```
 
----
-
-## Testear la Aplicación Localmente
-
-### Flujo Recomendado (5 minutos):
-
-1. **Login** como `vendedor@abrigodesion.co` / `Vend2026!`
-
-2. **Dashboard** → Verifica que aparezcan KPIs con datos reales (ventas, ganancias, alertas)
-
-3. **Inventario** → Ve productos pre-cargados (Ruanas, Chaquetas, etc.) con stock
-
-4. **Abrir Caja**:
-   - Ingresa base inicial: `50000`
-   - Click "Abrir caja"
-   - Verifica que aparezca badge "Abierta" en verde
-
-5. **Ir a POS** (Punto de Venta):
-   - Busca "Ruana Clásica Cruzada" (color Crudo, $85,000)
-   - Agrega cantidad 1
-   - Aplica descuento 10% → queda en $76,500
-   - Selecciona "Efectivo"
-   - Click "Cobrar"
-   - Verifica: número de venta, se actualizó el carrito
-
-6. **Volver a Caja**:
-   - Verifica que "Efectivo esperado" ahora incluye la venta: `50000 + 76500 = 126500`
-   - Ingresa conteo físico: `126500`
-   - Click "Cerrar caja"
-   - Verifica: arqueo "Cuadrada" en azul (coincidió)
-
-> Estos números (producto, precio, descuento) son los del set de datos que carga `npm run prisma:seed` — si cambiaste el seed, ajusta el ejemplo de acuerdo a los productos y precios que quedaron cargados.
-
----
-
-## Build de Producción
+- **Unitarios** (siempre corren): sesión y login, permisos y validación del checkout, proxy y guard de la página del POS. Simulan Supabase y Prisma.
+- **De integración** (corren si defines `TEST_DATABASE_URL`): el checkout contra PostgreSQL real, incluida la concurrencia, y las políticas RLS de `supabase/migrations`. Necesitan una base de datos desechable con `npx prisma db push` aplicado:
 
 ```bash
-npm run build          # Compila TypeScript, optimiza bundle
-npm run start          # Inicia servidor en puerto 3000
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/abrigo_test npm test
 ```
 
-Para desplegar en Vercel (recomendado):
-```bash
-git push               # Vercel auto-detecta cambios
-```
+El CI (`.github/workflows/tests.yml`) corre `tsc`, los tests contra PostgreSQL 16 y `npm audit --omit=dev` en cada PR.
 
 ---
 
-## Troubleshooting
+## Deudas conocidas
 
-### Error: `Prisma Client not found`
-**Causa:** `npm install` no ejecutó postinstall  
-**Solución:** `npx prisma generate`
-
-### Error: `P1000` (Can't reach database server)
-**Causa:** Credenciales de Supabase incorrectas en `.env`  
-**Solución:** Verifica DATABASE_URL y DIRECT_URL en `.env`
-
-### Error: `Missing required env variable NEXT_PUBLIC_SUPABASE_URL`
-**Causa:** `.env` incompleto  
-**Solución:** Copia nuevamente desde `.env.example` y completa todos los valores
+- 7 de las 11 opciones del menú son pantallas de "Próximamente". La página `/inventario` funciona pero no está en el menú.
+- La alerta de stock bajo solo se crea con ajustes manuales; una venta que baja el stock del mínimo no la crea (el panel sí cuenta esos productos como stock crítico).
+- El esquema se aplica con `prisma db push`; falta pasar a migraciones versionadas (`prisma migrate`).
+- `npx eslint .` reporta problemas heredados, sobre todo `any` explícitos.
+- No hay Docker Compose; la base de datos de desarrollo es un proyecto de Supabase.
 
 ---
 
-## Decisiones de Diseño Explicadas
+## Stack
 
-### ¿Por qué Prisma?
-- **Type-safety:** errores de queries atrapados en compilación, no en runtime
-- **Transacciones automáticas:** `prisma.$transaction()` garantiza ACID
-- **Migrations:** histórico de cambios en schema (importante en producción)
+- **Backend:** Next.js 16 (App Router, Route Handlers), Prisma 6, PostgreSQL (Supabase), Zod.
+- **Frontend:** React 19, TypeScript, Tailwind CSS 4, componentes estilo shadcn/ui, Zustand (carrito), TanStack Query, React Hook Form, Recharts, Sonner.
+- **Auth y archivos:** Supabase Auth y Supabase Storage.
+- **Tests:** Vitest.
+- **Despliegue:** Vercel.
 
-### ¿Por qué Supabase?
-- **PostgreSQL:** confiable, ACID, perfecto para datos críticos (ventas)
-- **Auth integrado:** manejo de usuarios sin reinventar rueda
-- **Gratuito:** plan free incluye 2GB de DB y 2M requests/mes (suficiente para pyme)
-- **Escalable:** si crece, simplemente subes plan
+## Licencia
 
-### ¿Por qué Next.js?
-- **API + Frontend en un repo:** una fuente de verdad, deploy unitario
-- **SSR + ISR:** páginas se renderizan en servidor (datos frescos, seguro)
-- **Route Handlers:** endpoints REST type-safe sin bajar a Express
-- **Vercel:** despliega automáticamente, gratuito para hobby tier
-
----
-
-## Notas sobre Seguridad y Producción
-
-Antes de llevar a producción (tienda real vendiendo dinero real):
-
-- [ ] **Tests:** escribir tests unitarios/integración para checkout (es crítico)
-- [ ] **Auditoría de seguridad:** revisar permisos, validaciones, inyecciones SQL
-- [ ] **npm audit:** correr `npm audit fix`, revisar vulnerabilidades
-- [ ] **Backup:** configurar backups automáticos de PostgreSQL en Supabase
-- [ ] **Monitoring:** agregar error tracking (Sentry) para alertas de crashes
-- [ ] **HTTPS:** Vercel lo maneja automáticamente
-- [ ] **Rate limiting:** agregar rate limits en endpoints críticos (checkout, login)
-- [ ] **Data encryption:** sensibles como SSN/tarjetas deben estar encriptadas
-- [ ] **Migraciones Prisma:** cambiar de `db push` a `migrate deploy` para control de versiones
-
----
-
-## Roadmap Visual
-
-```
-✅ [Fase 1 Completa]          🔄 [Fase 2 En Progreso]      ⏳ [Fase 3 Pendiente]
-├─ POS                        ├─ Historial Ventas          ├─ Reportes
-├─ Inventario                 ├─ Compras                   ├─ Análisis
-├─ Caja                        └─ Clientes                  ├─ Integraciones
-├─ Dashboard                                               └─ Mobile App
-└─ Auditoría (backend)
-```
-
----
-
-## Créditos y Licencia
-
-**Desarrollado por:** Dylan (desarrollo original)  
-**Última actualización:** Agosto 2026
-
-Este proyecto está disponible bajo licencia MIT — libre de usar, modificar y distribuir.
-
----
-
-_**Nota final:** Este README refleja el estado REAL del código, no aspiraciones. Se actualiza con cada módulo completado. Si algo en este documento no funciona como se describe, es un bug — [abre un issue](https://github.com/dylanalexi5/abrigo-de-sion/issues)._
+MIT. Ver [LICENSE](LICENSE).
