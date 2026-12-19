@@ -16,29 +16,30 @@ export async function getSession(): Promise<SessionUser | null> {
       }
     )
 
-    const { data: { session } } = await supabase.auth.getSession()
-    if (!session) return null
+    // getUser() valida el token contra Supabase Auth. getSession() solo lee la
+    // cookie, que en el servidor no está verificada.
+    const { data: { user }, error } = await supabase.auth.getUser()
+    if (error || !user) return null
 
-    // IMPORTANTE: session.user.id es el UUID de Supabase Auth, NO el id de
-    // nuestra tabla `users` (Prisma). Son dos UUIDs distintos generados por
-    // sistemas distintos. Todas las FK del dominio (Sale.seller_id,
-    // CashRegister.opened_by, StockMovement.created_by, etc.) apuntan al id
-    // de Prisma, así que hay que usar SIEMPRE internal_user_id, que el login
-    // (app/api/auth/login/route.ts) ya guarda en el metadata en cada inicio
-    // de sesión. Si por alguna razón no está presente (sesión de antes de
-    // este fix, o metadata corrupto), tratamos la sesión como inválida en
-    // vez de devolver un id que rompería cualquier escritura con FK
-    // violation más adelante — más seguro forzar un nuevo login.
-    const internalUserId = session.user.user_metadata?.internal_user_id
-    if (!internalUserId) {
+    // Rol e id interno vienen de app_metadata, que solo el servidor puede
+    // escribir (service_role, en el login). user_metadata lo puede cambiar el
+    // propio usuario con supabase.auth.updateUser() desde el navegador, así que
+    // nunca se usa para decidir permisos.
+    //
+    // El id interno es el de nuestra tabla `users` (Prisma), no el UUID de
+    // Supabase Auth: todas las FK del dominio (Sale.seller_id,
+    // CashRegister.opened_by, StockMovement.created_by...) apuntan a él.
+    const internalUserId = user.app_metadata?.internal_user_id
+    const role = user.app_metadata?.role
+    if (!internalUserId || !role) {
       return null
     }
 
     return {
       id: internalUserId,
-      email: session.user.email!,
-      name: session.user.user_metadata.name,
-      role: session.user.user_metadata.role,
+      email: user.email!,
+      name: user.user_metadata?.name ?? user.email!,
+      role,
     }
   } catch (error) {
     return null

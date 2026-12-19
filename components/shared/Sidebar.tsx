@@ -47,7 +47,7 @@ const groups = [
     name: 'Principal',
     items: [
       { icon: LayoutDashboard, label: 'Dashboard', href: '/dashboard', roles: ['SUPERADMIN', 'ADMIN'] },
-      { icon: ShoppingCart, label: 'POS', href: '/pos', roles: ['SUPERADMIN', 'ADMIN', 'VENDEDOR', 'BODEGA'] },
+      { icon: ShoppingCart, label: 'POS', href: '/pos', roles: ['SUPERADMIN', 'ADMIN', 'VENDEDOR'] },
       { icon: Receipt, label: 'Ventas', href: '/ventas', roles: ['SUPERADMIN', 'ADMIN', 'VENDEDOR', 'BODEGA'] },
     ]
   },

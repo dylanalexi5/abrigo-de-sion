@@ -50,10 +50,12 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  const { data: { session }, error } = await supabase.auth.getSession()
+  // getUser() valida el token con Supabase Auth (y lo refresca si hace falta);
+  // getSession() solo leería la cookie sin verificarla.
+  const { data: { user }, error } = await supabase.auth.getUser()
 
   // 4. Sin sesión → redirigir a /login
-  if (!session || error) {
+  if (!user || error) {
     const loginUrl = new URL('/login', request.url)
     if (!pathname.startsWith('/login')) {
       loginUrl.searchParams.set('error', 'session_expired')
@@ -62,20 +64,14 @@ export async function proxy(request: NextRequest) {
   }
 
   // 5. Verificar rol para rutas protegidas
-  const userRole = session.user.user_metadata?.role as string
+  // El rol sale de app_metadata, que el usuario no puede editar (ver lib/auth/session.ts)
+  const userRole = user.app_metadata?.role as string
   for (const [path, allowedRoles] of Object.entries(ROLE_PROTECTED_PATHS)) {
     if (pathname.startsWith(path) && !allowedRoles.includes(userRole)) {
       const dashboardUrl = new URL('/dashboard', request.url)
       dashboardUrl.searchParams.set('error', 'access_denied')
       return NextResponse.redirect(dashboardUrl)
     }
-  }
-
-  // 6. Refrescar sesión si expira en menos de 10 minutos
-  const expiresAt = session.expires_at ?? 0
-  const tenMinutes = 10 * 60
-  if (expiresAt - Math.floor(Date.now() / 1000) < tenMinutes) {
-    await supabase.auth.refreshSession()
   }
 
   return response

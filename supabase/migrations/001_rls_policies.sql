@@ -20,21 +20,24 @@ ALTER TABLE system_alerts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
 
 -- FUNCIONES HELPER
+-- El rol y el id interno (id de la tabla users de Prisma) se leen de
+-- app_metadata, que solo el servidor puede escribir. user_metadata lo puede
+-- cambiar el propio usuario, así que no sirve para permisos.
 CREATE OR REPLACE FUNCTION get_user_role()
 RETURNS TEXT AS $$
   SELECT COALESCE(
-    current_setting('request.jwt.claims', true)::json->>'user_role',
+    current_setting('request.jwt.claims', true)::json->'app_metadata'->>'role',
     'ANONYMOUS'
   )
-$$ LANGUAGE SQL SECURITY DEFINER STABLE;
+$$ LANGUAGE SQL SECURITY DEFINER STABLE SET search_path = public;
 
 CREATE OR REPLACE FUNCTION get_user_id()
 RETURNS TEXT AS $$
   SELECT COALESCE(
-    current_setting('request.jwt.claims', true)::json->>'sub',
+    current_setting('request.jwt.claims', true)::json->'app_metadata'->>'internal_user_id',
     ''
   )
-$$ LANGUAGE SQL SECURITY DEFINER STABLE;
+$$ LANGUAGE SQL SECURITY DEFINER STABLE SET search_path = public;
 
 -- 1. USERS
 CREATE POLICY "superadmin_full_access_users" ON users FOR ALL USING (get_user_role() = 'SUPERADMIN');
@@ -79,11 +82,14 @@ CREATE POLICY "authorized_manage_customers" ON customers FOR ALL USING (get_user
 
 -- 10. SUPPLIERS
 CREATE POLICY "admin_all_suppliers" ON suppliers FOR ALL USING (get_user_role() IN ('SUPERADMIN', 'ADMIN'));
-CREATE POLICY "bodega_read_suppliers" ON suppliers FOR SELECT USING (get_user_role() = 'BODEGA'));
+CREATE POLICY "bodega_read_suppliers" ON suppliers FOR SELECT USING (get_user_role() = 'BODEGA');
 
 -- 11. AUDIT_LOGS
 CREATE POLICY "superadmin_read_audit" ON audit_logs FOR SELECT USING (get_user_role() = 'SUPERADMIN');
-CREATE POLICY "system_insert_audit" ON audit_logs FOR INSERT WITH CHECK (true); -- Permitir inserts desde el sistema
+-- Sin política de INSERT: la app escribe la auditoría desde el servidor con la
+-- conexión de Prisma (dueña de las tablas, no le aplica RLS). Con la política
+-- anterior, WITH CHECK (true), cualquier usuario autenticado podía escribir
+-- registros falsos con la llave anon.
 
 -- 12. SYSTEM_ALERTS
 CREATE POLICY "authorized_read_alerts" ON system_alerts FOR SELECT USING (auth.role() = 'authenticated');
