@@ -4,17 +4,23 @@ import { withAuth } from '@/lib/auth/guards'
 import { logAudit } from '@/lib/auth/audit'
 import { format } from 'date-fns'
 import { toZonedTime } from 'date-fns-tz'
+import { checkoutSchema } from '@/lib/validations/pos.schemas'
 
 const BOGOTA_TZ = 'America/Bogota'
 
+/** Error de negocio (stock, producto inactivo, descuento): se responde con 400, no 500. */
+class VentaInvalidaError extends Error {}
+
 export const POST = withAuth(async (req, { user }) => {
   try {
-    const body = await req.json()
-    const { items, customerId, paymentMethod, discountAmount, discountReason, notes } = body
-
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: 'El carrito está vacío', code: 'BAD_REQUEST' }, { status: 400 })
+    const parsed = checkoutSchema.safeParse(await req.json())
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message ?? 'Datos de venta inválidos', code: 'BAD_REQUEST' },
+        { status: 400 }
+      )
     }
+    const { items, customerId, paymentMethod, discountAmount, discountReason, notes } = parsed.data
 
     // 1. Verificar Caja Abierta
     const today = toZonedTime(new Date(), BOGOTA_TZ)
@@ -53,11 +59,11 @@ export const POST = withAuth(async (req, { user }) => {
           })
 
           if (!variant || !variant.is_active || !variant.product.is_active) {
-            throw new Error(`Producto ${item.variantId} no disponible`)
+            throw new VentaInvalidaError(`Producto ${item.variantId} no disponible`)
           }
 
           if (variant.stock < item.quantity) {
-            throw new Error(`Stock insuficiente para ${variant.product.name} (${variant.sku}). Disponible: ${variant.stock}`)
+            throw new VentaInvalidaError(`Stock insuficiente para ${variant.product.name} (${variant.sku}). Disponible: ${variant.stock}`)
           }
 
           const subtotal = item.quantity * variant.sale_price
@@ -84,7 +90,7 @@ export const POST = withAuth(async (req, { user }) => {
           })
 
           if (stockUpdate.count === 0) {
-            throw new Error(`Stock insuficiente para ${variant.product.name} (${variant.sku}): otra venta se adelantó. Intenta de nuevo.`)
+            throw new VentaInvalidaError(`Stock insuficiente para ${variant.product.name} (${variant.sku}): otra venta se adelantó. Intenta de nuevo.`)
           }
 
           // Releer el stock post-decremento para un registro de auditoría exacto
@@ -104,7 +110,11 @@ export const POST = withAuth(async (req, { user }) => {
           })
         }
 
-        const finalAmount = totalAmount - (discountAmount || 0)
+        if (discountAmount > totalAmount) {
+          throw new VentaInvalidaError('El descuento no puede ser mayor que el total de la venta')
+        }
+
+        const finalAmount = totalAmount - discountAmount
         const grossProfit = finalAmount - totalCost
 
         // Generar número de factura (Ejemplo: FAC-20240317-XXXX)
@@ -119,7 +129,7 @@ export const POST = withAuth(async (req, { user }) => {
             cash_register_id: cajaId,
             customer_id: customerId || null,
             subtotal: totalAmount,
-            discount_amount: discountAmount || 0,
+            discount_amount: discountAmount,
             discount_reason: discountReason || null,
             total_amount: finalAmount,
             total_cost: totalCost,
@@ -209,10 +219,13 @@ export const POST = withAuth(async (req, { user }) => {
 
     return NextResponse.json({ data: result })
   } catch (error: any) {
+    if (error instanceof VentaInvalidaError) {
+      return NextResponse.json({ error: error.message, code: 'VENTA_INVALIDA' }, { status: 400 })
+    }
     console.error('POS Checkout Error:', error)
     return NextResponse.json({
       error: error.message || 'Error al procesar la venta',
       code: 'SERVER_ERROR'
     }, { status: 500 })
   }
-})
+}, { resource: 'ventas', action: 'crear' })
