@@ -157,10 +157,9 @@ export async function POST(request: Request) {
     })
 
   } catch (error) {
+    // El detalle se queda en el log del servidor; al cliente solo llega un
+    // mensaje genérico para no filtrar información interna.
     console.error('Login Error:', error)
-    return NextResponse.json(
-      { error: 'Error al iniciar sesión', details: error instanceof Error ? error.message : undefined },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Error al iniciar sesión' }, { status: 500 })
   }
 }
