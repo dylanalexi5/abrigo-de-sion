@@ -19,7 +19,7 @@ export const GET = withAuth(async (req) => {
     })
 
     return NextResponse.json({ data: alerts, total })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Error al obtener alertas' }, { status: 500 })
   }
 }, { requiredRole: ['SUPERADMIN', 'ADMIN'] })

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { variantSchema } from '@/lib/validations/products.schemas'
 import { requirePermission } from '@/lib/auth/permissions'
+import { toAuditJson } from '@/lib/auth/audit'
 
 export const PUT = withAuth(async (req, { params, user }) => {
   requirePermission(user.role, 'productos', 'editar')
@@ -33,8 +34,8 @@ export const PUT = withAuth(async (req, { params, user }) => {
           action: 'UPDATE_VARIANT',
           table_name: 'product_variants',
           record_id: variantId,
-          old_values: existing as any,
-          new_values: validatedData as any
+          old_values: toAuditJson(existing),
+          new_values: toAuditJson(validatedData)
         }
       })
 
@@ -42,7 +43,7 @@ export const PUT = withAuth(async (req, { params, user }) => {
     })
 
     return NextResponse.json({ data: updated })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Error al actualizar la variante' }, { status: 500 })
   }
 })
@@ -60,7 +61,7 @@ export const PATCH = withAuth(async (req, { params, user }) => {
       data: body
     })
     return NextResponse.json({ data: updated })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Error en actualización parcial de variante' }, { status: 500 })
   }
 })
@@ -75,7 +76,7 @@ export const DELETE = withAuth(async (req, { params, user }) => {
       data: { is_active: false }
     })
     return NextResponse.json({ message: 'Variante desactivada', data: result })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Error al desactivar la variante' }, { status: 500 })
   }
 })

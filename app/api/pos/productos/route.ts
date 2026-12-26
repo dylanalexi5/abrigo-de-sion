@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
+import type { ProductCategory } from '@prisma/client'
 
 export const GET = withAuth(async (req) => {
   const { searchParams } = new URL(req.url)
@@ -13,7 +14,7 @@ export const GET = withAuth(async (req) => {
         is_active: true,
         product: {
           is_active: true,
-          ...(category ? { category: category as any } : {})
+          ...(category ? { category: category as ProductCategory } : {})
         },
         OR: q ? [
           { sku: { contains: q, mode: 'insensitive' } },

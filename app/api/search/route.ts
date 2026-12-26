@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
+import type { Prisma, ProductCategory } from '@prisma/client'
 import { variantPublicSelect, variantAdminSelect } from '@/lib/prisma/selectors'
 
 export const GET = withAuth(async (req, { user }) => {
@@ -19,7 +20,7 @@ export const GET = withAuth(async (req, { user }) => {
     const canSeeInactive = ['SUPERADMIN', 'ADMIN'].includes(user.role)
     const variantSelect = canViewCosts ? variantAdminSelect : variantPublicSelect
 
-    const productWhere: any = {}
+    const productWhere: Prisma.ProductWhereInput = {}
     
     if (q) {
       productWhere.OR = [
@@ -30,7 +31,7 @@ export const GET = withAuth(async (req, { user }) => {
     }
 
     if (slug) productWhere.slug = slug
-    if (category) productWhere.category = category
+    if (category) productWhere.category = category as ProductCategory
     if (!includeInactive || !canSeeInactive) {
       productWhere.is_active = true
     }

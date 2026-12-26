@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
+import { ZodError } from 'zod'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { variantPublicSelect, variantAdminSelect } from '@/lib/prisma/selectors'
 import { productSchema } from '@/lib/validations/products.schemas'
 import { PERMISSIONS, requirePermission } from '@/lib/auth/permissions'
 import { deleteProductImage } from '@/lib/supabase/storage'
+import { toAuditJson } from '@/lib/auth/audit'
 
 export const GET = withAuth(async (req, { params, user }) => {
   const { id } = await params
@@ -66,7 +68,7 @@ export const PUT = withAuth(async (req, { params, user }) => {
       try {
         const path = imgUrl.split('/').pop() // Placeholder simple
         if (path) await deleteProductImage(path)
-      } catch (e) {
+      } catch {
         console.warn('Failed to delete old image:', imgUrl)
       }
     }
@@ -95,8 +97,8 @@ export const PUT = withAuth(async (req, { params, user }) => {
           action: 'UPDATE',
           table_name: 'products',
           record_id: id,
-          old_values: existingProduct as any,
-          new_values: validatedData as any
+          old_values: toAuditJson(existingProduct),
+          new_values: toAuditJson(validatedData)
         }
       })
 
@@ -104,9 +106,9 @@ export const PUT = withAuth(async (req, { params, user }) => {
     })
 
     return NextResponse.json({ data: result })
-  } catch (error: any) {
-    if (error.name === 'ZodError') {
-      return NextResponse.json({ error: 'Datos inválidos', details: error.errors }, { status: 400 })
+  } catch (error) {
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos inválidos', details: error.issues }, { status: 400 })
     }
     console.error('Error updating product:', error)
     return NextResponse.json({ error: 'Error al actualizar el producto' }, { status: 500 })
@@ -138,7 +140,7 @@ export const PATCH = withAuth(async (req, { params, user }) => {
     })
 
     return NextResponse.json({ data: result })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Error al actualizar parcialmente' }, { status: 500 })
   }
 })
@@ -174,7 +176,7 @@ export const DELETE = withAuth(async (req, { params, user }) => {
     })
 
     return NextResponse.json({ message: 'Producto desactivado exitosamente', data: result })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Error al eliminar el producto' }, { status: 500 })
   }
 })

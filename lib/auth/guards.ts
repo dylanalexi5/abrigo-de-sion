@@ -3,9 +3,13 @@ import { getSession } from './session'
 import { hasPermission } from './permissions'
 import { UserRole } from '@/types/auth'
 
-type HandlerContext = {
+// Parámetros dinámicos de la ruta ([id], [variantId]...). En Next 16 llegan
+// como Promise y hay que hacer `await params` dentro del handler.
+type RouteParams = Record<string, string>
+
+type HandlerContext<P extends RouteParams> = {
   user: { id: string; name: string; email: string; role: UserRole }
-  params: any
+  params: Promise<P>
 }
 
 type AuthOptions = {
@@ -14,11 +18,11 @@ type AuthOptions = {
   action?: string
 }
 
-export function withAuth(
-  handler: (req: Request, context: HandlerContext) => Promise<NextResponse>,
+export function withAuth<P extends RouteParams = RouteParams>(
+  handler: (req: Request, context: HandlerContext<P>) => Promise<NextResponse>,
   options: AuthOptions = {}
 ) {
-  return async (req: Request, { params }: { params: any }) => {
+  return async (req: Request, { params }: { params: Promise<P> }) => {
     try {
       const user = await getSession()
 
@@ -46,7 +50,7 @@ export function withAuth(
       }
 
       return await handler(req, { user, params })
-    } catch (error: any) {
+    } catch (error) {
       console.error('API Auth Wrapper Error:', error)
       return NextResponse.json(
         { error: 'Error interno del servidor', code: 'INTERNAL_ERROR' },

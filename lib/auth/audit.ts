@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma/client'
 
 export interface AuditLogInput {
@@ -9,6 +10,15 @@ export interface AuditLogInput {
   oldValues?: Record<string, unknown>
   newValues?: Record<string, unknown>
   request?: Request
+}
+
+/**
+ * Convierte una fila de Prisma (o un objeto validado con Zod) al tipo Json de
+ * AuditLog. Prisma serializa los campos Json con JSON.stringify, así que los
+ * Date se guardan como string ISO.
+ */
+export function toAuditJson(value: Record<string, unknown>): Prisma.InputJsonObject {
+  return value as Prisma.InputJsonObject
 }
 
 export async function logAudit(input: AuditLogInput): Promise<void> {
@@ -23,8 +33,8 @@ export async function logAudit(input: AuditLogInput): Promise<void> {
         action: input.action,
         table_name: input.tableName,
         record_id: input.recordId,
-        old_values: (input.oldValues || {}) as any,
-        new_values: (input.newValues || {}) as any,
+        old_values: toAuditJson(input.oldValues || {}),
+        new_values: toAuditJson(input.newValues || {}),
         ip_address: ipAddress,
         user_agent: userAgent,
       }

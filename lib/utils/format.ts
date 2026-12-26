@@ -33,10 +33,12 @@ export function formatDateTime(date: Date | string): string {
   return formatDate(date, 'dd/MM/yyyy HH:mm')
 }
 
+export type DatePeriod = 'today' | 'week' | 'month' | 'year'
+
 /**
  * Retorna rangos de fecha para filtros de dashboard
  */
-export function getDateRange(period: 'today' | 'week' | 'month' | 'year'): { from: Date, to: Date } {
+export function getDateRange(period: DatePeriod): { from: Date, to: Date } {
   const now = toZonedTime(new Date(), BOGOTA_TZ)
   let from = new Date(now)
   let to = new Date(now)

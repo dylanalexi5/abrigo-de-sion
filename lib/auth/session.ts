@@ -41,7 +41,7 @@ export async function getSession(): Promise<SessionUser | null> {
       name: user.user_metadata?.name ?? user.email!,
       role,
     }
-  } catch (error) {
+  } catch {
     return null
   }
 }

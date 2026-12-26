@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server'
+import { ZodError } from 'zod'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { variantPublicSelect, variantAdminSelect } from '@/lib/prisma/selectors'
 import { productSchema, productFiltersSchema } from '@/lib/validations/products.schemas'
 import { PERMISSIONS, requirePermission } from '@/lib/auth/permissions'
+import { toAuditJson } from '@/lib/auth/audit'
 
 export const GET = withAuth(async (req, { user }) => {
   const { searchParams } = new URL(req.url)
@@ -28,7 +31,7 @@ export const GET = withAuth(async (req, { user }) => {
   const variantSelect = canViewCosts ? variantAdminSelect : variantPublicSelect
 
   // Construir clausula where
-  const where: any = {
+  const where: Prisma.ProductWhereInput = {
     is_active: query.is_active,
   }
 
@@ -175,7 +178,7 @@ export const POST = withAuth(async (req, { user }) => {
           action: 'CREATE',
           table_name: 'products',
           record_id: product.id,
-          new_values: validatedData as any
+          new_values: toAuditJson(validatedData)
         }
       })
 
@@ -183,9 +186,9 @@ export const POST = withAuth(async (req, { user }) => {
     })
 
     return NextResponse.json({ data: result }, { status: 201 })
-  } catch (error: any) {
-    if (error.name === 'ZodError') {
-      return NextResponse.json({ error: 'Datos inválidos', details: error.errors }, { status: 400 })
+  } catch (error) {
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos inválidos', details: error.issues }, { status: 400 })
     }
     console.error('Error creating product:', error)
     return NextResponse.json({ error: 'Error al crear producto' }, { status: 500 })

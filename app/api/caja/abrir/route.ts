@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ZodError } from 'zod'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { hasPermission } from '@/lib/auth/permissions'
@@ -53,14 +54,14 @@ export const POST = withAuth(async (req, { user }) => {
       action: 'CREATE',
       tableName: 'cash_registers',
       recordId: caja.id,
-      newValues: caja as any,
+      newValues: caja,
       request: req
     })
 
     return NextResponse.json({ data: caja }, { status: 201 })
-  } catch (error: any) {
-    if (error.name === 'ZodError') {
-      return NextResponse.json({ error: 'Datos inválidos', details: error.errors }, { status: 400 })
+  } catch (error) {
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos inválidos', details: error.issues }, { status: 400 })
     }
     console.error('Error abriendo caja:', error)
     return NextResponse.json({ error: 'Error al abrir la caja' }, { status: 500 })
