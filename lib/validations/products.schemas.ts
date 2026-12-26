@@ -39,6 +39,25 @@ export type ProductPayload = z.output<typeof productSchema>
 export const productUpdateSchema = productSchema.partial()
   .extend({ id: z.string().uuid() })
 
+// PATCH parciales: solo los campos que se pueden cambiar sueltos. `.strict()`
+// rechaza cualquier otro campo (id, created_at, product_id...) en vez de
+// pasarlo a Prisma. Los defaults se quitan a propósito: en un PATCH, un campo
+// que no viene no se toca (si no, `is_active` volvería a true sin pedirlo).
+export const productPatchSchema = productSchema
+  .omit({ variants: true })
+  .extend({ is_active: z.boolean() })
+  .partial()
+  .strict()
+
+export const variantPatchSchema = variantSchema
+  .extend({ min_stock: z.number().int().min(0), is_active: z.boolean() })
+  .partial()
+  .strict()
+
+// BODEGA solo maneja inventario: no puede tocar precios, SKU, talla ni color.
+export const variantPatchBodegaSchema = variantPatchSchema
+  .pick({ stock: true, min_stock: true })
+
 // Esquema para ajuste de stock manual
 export const stockAdjustmentSchema = z.object({
   variant_id: z.string().uuid(),

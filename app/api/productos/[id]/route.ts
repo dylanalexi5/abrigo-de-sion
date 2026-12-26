@@ -3,7 +3,7 @@ import { ZodError } from 'zod'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { variantPublicSelect, variantAdminSelect } from '@/lib/prisma/selectors'
-import { productSchema } from '@/lib/validations/products.schemas'
+import { productSchema, productPatchSchema } from '@/lib/validations/products.schemas'
 import { PERMISSIONS, requirePermission } from '@/lib/auth/permissions'
 import { deleteProductImage } from '@/lib/supabase/storage'
 import { toAuditJson } from '@/lib/auth/audit'
@@ -120,12 +120,12 @@ export const PATCH = withAuth(async (req, { params, user }) => {
   const { id } = await params
 
   try {
-    const body = await req.json()
-    
+    const body = productPatchSchema.parse(await req.json())
+
     const result = await prisma.$transaction(async (tx) => {
-      const updated = await tx.product.update({ 
-        where: { id }, 
-        data: body 
+      const updated = await tx.product.update({
+        where: { id },
+        data: body
       })
 
       // Si se desactiva el producto, desactivar sus variantes
@@ -140,7 +140,10 @@ export const PATCH = withAuth(async (req, { params, user }) => {
     })
 
     return NextResponse.json({ data: result })
-  } catch {
+  } catch (error: unknown) {
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos inválidos', details: error.issues }, { status: 400 })
+    }
     return NextResponse.json({ error: 'Error al actualizar parcialmente' }, { status: 500 })
   }
 })

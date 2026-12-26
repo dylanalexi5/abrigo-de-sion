@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
-import { variantSchema } from '@/lib/validations/products.schemas'
+import { ZodError } from 'zod'
+import {
+  variantSchema,
+  variantPatchSchema,
+  variantPatchBodegaSchema,
+} from '@/lib/validations/products.schemas'
 import { requirePermission } from '@/lib/auth/permissions'
 import { toAuditJson } from '@/lib/auth/audit'
 
@@ -55,13 +60,17 @@ export const PATCH = withAuth(async (req, { params, user }) => {
   if (!canEdit) return NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 })
 
   try {
-    const body = await req.json()
+    const schema = user.role === 'BODEGA' ? variantPatchBodegaSchema : variantPatchSchema
+    const body = schema.parse(await req.json())
     const updated = await prisma.productVariant.update({
       where: { id: variantId },
       data: body
     })
     return NextResponse.json({ data: updated })
-  } catch {
+  } catch (error: unknown) {
+    if (error instanceof ZodError) {
+      return NextResponse.json({ error: 'Datos inválidos', details: error.issues }, { status: 400 })
+    }
     return NextResponse.json({ error: 'Error en actualización parcial de variante' }, { status: 500 })
   }
 })
