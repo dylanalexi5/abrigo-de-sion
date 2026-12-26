@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
-import { getDateRange } from '@/lib/utils/format'
+import { getDateRange, type DatePeriod } from '@/lib/utils/format'
 import { subDays } from 'date-fns'
 
 export const GET = withAuth(async (req, { user }) => {
@@ -10,7 +10,7 @@ export const GET = withAuth(async (req, { user }) => {
   }
 
   const { searchParams } = new URL(req.url)
-  const periodo = (searchParams.get('periodo') as any) || 'month'
+  const periodo = (searchParams.get('periodo') as DatePeriod | null) || 'month'
   const tipo = searchParams.get('tipo') || 'top'
   const { from, to } = getDateRange(periodo)
 

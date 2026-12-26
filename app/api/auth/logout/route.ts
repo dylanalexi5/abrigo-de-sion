@@ -41,7 +41,7 @@ export async function POST(request: Request) {
       data: null,
       message: 'Sesión cerrada correctamente'
     })
-  } catch (error: any) {
+  } catch {
     return NextResponse.json(
       { error: 'Error al cerrar sesión' },
       { status: 500 }

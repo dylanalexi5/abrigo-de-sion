@@ -1,5 +1,3 @@
-import type { Prisma } from '@prisma/client'
-
 export type UserRole = 'SUPERADMIN' | 'ADMIN' | 'VENDEDOR' | 'BODEGA'
 
 export interface SessionUser {

@@ -122,7 +122,7 @@ export async function POST(request: Request) {
     
     await supabaseAdmin.auth.admin.updateUserById(authUserId, { password })
 
-    const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+    const { error: signInError } = await supabase.auth.signInWithPassword({
       email,
       password
     })
@@ -156,10 +156,10 @@ export async function POST(request: Request) {
       message: 'Login exitoso'
     })
 
-  } catch (error: any) {
+  } catch (error) {
     console.error('Login Error:', error)
     return NextResponse.json(
-      { error: 'Error al iniciar sesión', details: error.message },
+      { error: 'Error al iniciar sesión', details: error instanceof Error ? error.message : undefined },
       { status: 500 }
     )
   }

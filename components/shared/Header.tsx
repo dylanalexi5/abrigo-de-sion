@@ -13,7 +13,6 @@ import {
   ChevronRight
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { cn } from '@/lib/utils'
 import { useUIStore } from '@/stores/ui.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { SessionUser } from '@/types/auth'
@@ -38,8 +37,8 @@ interface HeaderProps {
 export default function Header({ user }: HeaderProps) {
   const pathname = usePathname()
   const { theme, setTheme } = useTheme()
-  const setMobileOpen = useUIStore((state: any) => state.setMobileMenuOpen)
-  const logout = useAuthStore((state: any) => state.logout)
+  const setMobileOpen = useUIStore((state) => state.setMobileMenuOpen)
+  const logout = useAuthStore((state) => state.logout)
 
   // Breadcrumbs logic
   const pathSegments = pathname.split('/').filter(Boolean)

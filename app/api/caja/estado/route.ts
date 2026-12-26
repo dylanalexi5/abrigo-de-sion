@@ -54,7 +54,7 @@ export const GET = withAuth(async () => {
         } : null
       }
     })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ data: { isOpen: false, status: 'ERROR' } })
   }
 })

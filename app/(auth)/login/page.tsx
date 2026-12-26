@@ -80,7 +80,7 @@ function LoginForm() {
       toast.success('¡Bienvenido de nuevo!')
       router.push('/dashboard')
       router.refresh()
-    } catch (error) {
+    } catch {
       setApiError('Error de conexión. Intenta nuevamente.')
     } finally {
       setIsLoading(false)

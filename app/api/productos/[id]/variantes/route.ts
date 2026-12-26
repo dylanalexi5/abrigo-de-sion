@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { variantSchema } from '@/lib/validations/products.schemas'
 import { requirePermission } from '@/lib/auth/permissions'
+import { toAuditJson } from '@/lib/auth/audit'
 
 export const POST = withAuth(async (req, { params, user }) => {
   requirePermission(user.role, 'productos', 'editar')
@@ -49,7 +50,7 @@ export const POST = withAuth(async (req, { params, user }) => {
           action: 'CREATE_VARIANT',
           table_name: 'product_variants',
           record_id: variant.id,
-          new_values: validatedData as any
+          new_values: toAuditJson(validatedData)
         }
       })
 

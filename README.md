@@ -1,5 +1,7 @@
 # El Abrigo de Sión — ERP y punto de venta
 
+[![tests](https://github.com/dylanalexi5/abrigo-de-sion/actions/workflows/tests.yml/badge.svg)](https://github.com/dylanalexi5/abrigo-de-sion/actions/workflows/tests.yml)
+
 Sistema de gestión y punto de venta para una tienda pequeña de ropa artesanal de lana (ruanas, chaquetas, bufandas y cobijas). Está hecho con **Next.js 16**, **Prisma 6**, **PostgreSQL en Supabase** y **Supabase Auth**.
 
 Es un proyecto en desarrollo: el punto de venta, el inventario, la caja diaria y el panel de indicadores funcionan; ventas, compras, clientes, proveedores, reportes, configuración y la pantalla de auditoría todavía son pantallas de "Próximamente". [ESTADO.md](ESTADO.md) tiene el detalle por archivo.
@@ -105,14 +107,14 @@ Son credenciales de desarrollo; el primer inicio de sesión de cada uno crea su 
 npm test
 ```
 
-- **Unitarios** (siempre corren): sesión y login, permisos y validación del checkout, proxy y guard de la página del POS. Simulan Supabase y Prisma.
+- **Unitarios** (siempre corren): sesión y login, permisos y validación del checkout, proxy y guard de la página del POS, y qué campos acepta cada `PATCH` de productos según el rol. Simulan Supabase y Prisma.
 - **De integración** (corren si defines `TEST_DATABASE_URL`): el checkout contra PostgreSQL real, incluida la concurrencia, y las políticas RLS de `supabase/migrations`. Necesitan una base de datos desechable con `npx prisma db push` aplicado:
 
 ```bash
 TEST_DATABASE_URL=postgresql://postgres@localhost:5432/abrigo_test npm test
 ```
 
-El CI (`.github/workflows/tests.yml`) corre `tsc`, los tests contra PostgreSQL 16 y `npm audit --omit=dev` en cada PR.
+El CI (`.github/workflows/tests.yml`) corre `tsc`, ESLint (sin errores ni avisos), los tests contra PostgreSQL 16 y `npm audit --omit=dev` en cada PR.
 
 ---
 
@@ -121,7 +123,6 @@ El CI (`.github/workflows/tests.yml`) corre `tsc`, los tests contra PostgreSQL 1
 - 7 de las 11 opciones del menú son pantallas de "Próximamente". La página `/inventario` funciona pero no está en el menú.
 - La alerta de stock bajo solo se crea con ajustes manuales; una venta que baja el stock del mínimo no la crea (el panel sí cuenta esos productos como stock crítico).
 - El esquema se aplica con `prisma db push`; falta pasar a migraciones versionadas (`prisma migrate`).
-- `npx eslint .` reporta problemas heredados, sobre todo `any` explícitos.
 - No hay Docker Compose; la base de datos de desarrollo es un proyecto de Supabase.
 
 ---

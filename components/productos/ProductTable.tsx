@@ -1,6 +1,6 @@
 'use client'
 
-import { DataTable } from '@/components/shared/DataTable'
+import { DataTable, type Column } from '@/components/shared/DataTable'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatCOP } from '@/lib/utils'
@@ -15,8 +15,8 @@ interface ProductTableProps {
   onToggleActive: (id: string, active: boolean) => void
 }
 
-export function ProductTable({ products, onEdit, onView, onToggleActive }: ProductTableProps) {
-  const columns = [
+export function ProductTable({ products, onEdit, onView }: ProductTableProps) {
+  const columns: Column<ProductWithVariants>[] = [
     {
       header: 'Producto',
       accessorKey: 'name',
@@ -51,13 +51,13 @@ export function ProductTable({ products, onEdit, onView, onToggleActive }: Produ
     {
       header: 'Stock Total',
       cell: (product: ProductWithVariants) => {
-        const totalStock = product.variants.reduce((acc: number, v: any) => acc + v.stock, 0)
+        const totalStock = product.variants.reduce((acc, v) => acc + v.stock, 0)
         return <span className={totalStock === 0 ? 'text-red-500 font-bold' : ''}>{totalStock}</span>
       }
     },
     {
       header: 'Precio Min',
-      cell: (product: ProductWithVariants) => formatCOP(Math.min(...product.variants.map((v: any) => v.sale_price)))
+      cell: (product: ProductWithVariants) => formatCOP(Math.min(...product.variants.map((v) => v.sale_price)))
     },
     {
       header: 'Estado',
@@ -84,5 +84,5 @@ export function ProductTable({ products, onEdit, onView, onToggleActive }: Produ
     }
   ]
 
-  return <DataTable columns={columns as any} data={products} />
+  return <DataTable columns={columns} data={products} />
 }

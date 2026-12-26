@@ -7,9 +7,10 @@ import { usePosStore } from '@/stores/pos.store'
 import { formatCOP } from '@/lib/utils/format'
 import { Plus, Package } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import type { PosProduct } from '@/hooks/pos/use-pos-products'
 
 interface ProductCardProps {
-  variant: any // Fetch data from usePosProducts
+  variant: PosProduct
 }
 
 export default function ProductCard({ variant }: ProductCardProps) {

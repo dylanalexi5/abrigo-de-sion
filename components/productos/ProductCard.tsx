@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import { Package, Edit, Eye } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardFooter } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ProductWithVariants } from '@/types/products'
 import { formatCOP } from '@/lib/utils'

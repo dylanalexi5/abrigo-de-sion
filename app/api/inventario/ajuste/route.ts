@@ -76,7 +76,7 @@ export const POST = withAuth(async (req, { user }) => {
           action: 'STOCK_ADJUSTMENT',
           table_name: 'product_variants',
           record_id: validatedData.variant_id,
-          new_values: { adjustment: validatedData.quantity_change, reason: validatedData.reason } as any
+          new_values: { adjustment: validatedData.quantity_change, reason: validatedData.reason }
         }
       })
 
@@ -84,7 +84,8 @@ export const POST = withAuth(async (req, { user }) => {
     })
 
     return NextResponse.json({ data: result })
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message || 'Error en el ajuste de stock' }, { status: 400 })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ''
+    return NextResponse.json({ error: message || 'Error en el ajuste de stock' }, { status: 400 })
   }
 })

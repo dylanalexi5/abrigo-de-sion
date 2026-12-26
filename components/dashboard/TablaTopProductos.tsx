@@ -12,7 +12,6 @@ import {
   TableRow 
 } from '@/components/ui/table'
 import { formatCOP } from '@/lib/utils/format'
-import { cn } from '@/lib/utils'
 
 interface TopProducto {
   variantId: string

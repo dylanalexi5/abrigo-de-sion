@@ -20,8 +20,14 @@ const COLORS = {
   OTRO:     '#9B59B6'
 }
 
+interface VentaCategoria {
+  categoria: string
+  total: number
+  porcentaje: number
+}
+
 interface GraficaCategoriasProps {
-  data: { categoria: string, total: number, porcentaje: number }[]
+  data: VentaCategoria[]
   isLoading?: boolean
 }
 
@@ -69,15 +75,16 @@ export default function GraficaCategorias({ data, isLoading = false }: GraficaCa
               ))}
             </Pie>
             <Tooltip 
-              formatter={(value: any) => [formatCOP(typeof value === 'number' ? value : 0), '']}
+              formatter={(value) => [formatCOP(typeof value === 'number' ? value : 0), '']}
               contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
             />
             <Legend 
               verticalAlign="bottom" 
               height={36} 
-              formatter={(value, entry: any) => (
+              formatter={(value, entry) => (
                 <span className="text-xs font-medium text-gray-600">
-                  {value} ({entry.payload.porcentaje.toFixed(1)}%)
+                  {/* En un Pie, el payload de cada leyenda es la fila de datos */}
+                  {value} ({(entry.payload as VentaCategoria).porcentaje.toFixed(1)}%)
                 </span>
               )}
             />

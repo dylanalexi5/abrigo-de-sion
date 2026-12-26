@@ -8,20 +8,20 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { History, Package, ShieldAlert, TrendingUp } from 'lucide-react'
 import { useProductos } from '@/hooks/productos/use-productos'
 import { useMovimientos } from '@/hooks/inventario/use-inventario'
-import { ProductTable } from './ProductTable'
 import { MovimientosTable } from './MovimientosTable'
 import { AjusteStockModal } from './AjusteStockModal'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { VariantWithProduct } from '@/types/products'
 
 export function InventarioView() {
-  const [selectedVariant, setSelectedVariant] = useState<any>(null)
+  const [selectedVariant, setSelectedVariant] = useState<VariantWithProduct | null>(null)
   const [isAjusteOpen, setIsAjusteOpen] = useState(false)
   
   // Usar hook de productos con filtro de stock bajo por defecto
   const { data: lowStockData, isLoading: loadingLow } = useProductos({ stock_status: 'low', limit: 5 })
   const { data: movementsData, isLoading: loadingMoves } = useMovimientos({ limit: 20 })
 
-  const handleAdjust = (variant: any) => {
+  const handleAdjust = (variant: VariantWithProduct) => {
     setSelectedVariant(variant)
     setIsAjusteOpen(true)
   }
@@ -60,10 +60,10 @@ export function InventarioView() {
                     <Skeleton className="h-10 w-full" />
                     <Skeleton className="h-10 w-full" />
                   </div>
-                ) : lowStockData?.data?.length > 0 ? (
+                ) : lowStockData?.data && lowStockData.data.length > 0 ? (
                   <div className="divide-y divide-[#C8A96E]/10">
-                    {lowStockData.data.map((p: any) => (
-                      p.variants.filter((v: any) => v.stock <= v.min_stock).map((v: any) => (
+                    {lowStockData.data.map((p) => (
+                      p.variants.filter((v) => v.stock <= v.min_stock).map((v) => (
                         <div key={v.id} className="flex items-center justify-between p-4 hover:bg-[#FAF7F2]/30 transition-colors">
                           <div className="flex flex-col">
                             <span className="font-semibold text-sm">{p.name}</span>

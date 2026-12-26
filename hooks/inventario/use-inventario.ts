@@ -1,5 +1,23 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import type { StockMovementWithRelations } from '@/types/products'
+
+// Filtros que acepta GET /api/inventario/movimientos
+export interface MovimientosFilters {
+  variantId?: string
+  type?: string
+  from?: string
+  to?: string
+  page?: number
+  limit?: number
+}
+
+export interface MovimientosResponse {
+  data: StockMovementWithRelations[]
+  total: number
+  page: number
+  totalPages: number
+}
 
 export function useAjustarStock() {
   const queryClient = useQueryClient()
@@ -28,8 +46,8 @@ export function useAjustarStock() {
   })
 }
 
-export function useMovimientos(filters?: any) {
-  return useQuery({
+export function useMovimientos(filters?: MovimientosFilters) {
+  return useQuery<MovimientosResponse>({
     queryKey: ['movimientos', filters],
     queryFn: async () => {
       const params = new URLSearchParams()

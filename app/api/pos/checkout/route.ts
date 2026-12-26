@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { logAudit } from '@/lib/auth/audit'
@@ -10,6 +11,16 @@ const BOGOTA_TZ = 'America/Bogota'
 
 /** Error de negocio (stock, producto inactivo, descuento): se responde con 400, no 500. */
 class VentaInvalidaError extends Error {}
+
+/** true si el error es la violación del @unique de invoice_number (Prisma P2002). */
+function esColisionDeFactura(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false
+  const { code, meta } = err as { code?: unknown; meta?: { target?: unknown } | null }
+  const target = meta?.target
+  return code === 'P2002' && (
+    Array.isArray(target) ? target.includes('invoice_number') : String(target ?? '').includes('invoice_number')
+  )
+}
 
 export const POST = withAuth(async (req, { user }) => {
   try {
@@ -147,7 +158,7 @@ export const POST = withAuth(async (req, { user }) => {
         })
 
         // Actualizar Caja
-        const cashUpdate: any = {}
+        const cashUpdate: Prisma.CashRegisterUpdateInput = {}
         if (paymentMethod === 'EFECTIVO') cashUpdate.total_cash_sales = { increment: finalAmount }
         if (paymentMethod === 'NEQUI') cashUpdate.total_nequi_sales = { increment: finalAmount }
         if (paymentMethod === 'BANCOLOMBIA') cashUpdate.total_bancolombia_sales = { increment: finalAmount }
@@ -185,19 +196,15 @@ export const POST = withAuth(async (req, { user }) => {
     // reintentan: se propagan tal cual, porque reintentar no los resuelve.
     const MAX_INVOICE_RETRIES = 5
     let result: Awaited<ReturnType<typeof procesarVenta>> | undefined
-    let lastError: any = null
+    let lastError: unknown = null
 
     for (let attempt = 0; attempt < MAX_INVOICE_RETRIES; attempt++) {
       try {
         result = await procesarVenta()
         lastError = null
         break
-      } catch (err: any) {
-        const target = err?.meta?.target
-        const isInvoiceCollision = err?.code === 'P2002' && (
-          Array.isArray(target) ? target.includes('invoice_number') : String(target ?? '').includes('invoice_number')
-        )
-        if (!isInvoiceCollision) throw err
+      } catch (err) {
+        if (!esColisionDeFactura(err)) throw err
         lastError = err
       }
     }
@@ -213,18 +220,18 @@ export const POST = withAuth(async (req, { user }) => {
       action: 'CREATE',
       tableName: 'sales',
       recordId: result.id,
-      newValues: result as any,
+      newValues: result,
       request: req
     })
 
     return NextResponse.json({ data: result })
-  } catch (error: any) {
+  } catch (error) {
     if (error instanceof VentaInvalidaError) {
       return NextResponse.json({ error: error.message, code: 'VENTA_INVALIDA' }, { status: 400 })
     }
     console.error('POS Checkout Error:', error)
     return NextResponse.json({
-      error: error.message || 'Error al procesar la venta',
+      error: (error instanceof Error && error.message) || 'Error al procesar la venta',
       code: 'SERVER_ERROR'
     }, { status: 500 })
   }

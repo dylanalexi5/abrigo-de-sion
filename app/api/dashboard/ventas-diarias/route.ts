@@ -3,6 +3,13 @@ import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
 import { format, subDays } from 'date-fns'
 
+// Fila cruda de la consulta: Postgres devuelve SUM/COUNT como bigint
+type VentaDiariaRow = {
+  fecha: Date
+  total: bigint | null
+  transacciones: bigint
+}
+
 export const GET = withAuth(async (req, { user }) => {
   if (!['SUPERADMIN', 'ADMIN'].includes(user.role)) {
     return NextResponse.json({ error: 'No autorizado', code: 'UNAUTHORIZED' }, { status: 403 })
@@ -16,7 +23,7 @@ export const GET = withAuth(async (req, { user }) => {
     const startDate = subDays(new Date(), dias)
 
     // Agrupar por fecha usando queryRaw para TZ específica
-    const results = await prisma.$queryRaw<any[]>`
+    const results = await prisma.$queryRaw<VentaDiariaRow[]>`
       SELECT 
         DATE(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/Bogota') as fecha,
         SUM(total_amount) as total,

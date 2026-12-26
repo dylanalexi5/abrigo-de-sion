@@ -2,7 +2,6 @@
 
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Search, Loader2 } from 'lucide-react'
 import { usePosProducts } from '@/hooks/pos/use-pos-products'

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter } from '@/components/ui/sheet'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
@@ -11,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { ProductCategory } from '@prisma/client'
-import { productSchema } from '@/lib/validations/products.schemas'
+import { productSchema, type ProductFormValues, type ProductPayload } from '@/lib/validations/products.schemas'
+import type { ProductWithVariants } from '@/types/products'
 import { generateSlug } from '@/lib/utils/products'
 import { ImageUploader } from './ImageUploader'
 import { VariantManager } from './VariantManager'
@@ -19,7 +20,7 @@ import { useCrearProducto, useActualizarProducto } from '@/hooks/productos/use-p
 import { Loader2, Save } from 'lucide-react'
 
 interface ProductFormProps {
-  product?: any // Para edición
+  product?: ProductWithVariants | null // Para edición
   open: boolean
   onOpenChange: (open: boolean) => void
   userRole: string
@@ -29,7 +30,7 @@ export function ProductForm({ product, open, onOpenChange, userRole }: ProductFo
   const isEditing = !!product
   const canViewCosts = ['SUPERADMIN', 'ADMIN'].includes(userRole)
   
-  const form = useForm({
+  const form = useForm<ProductFormValues, unknown, ProductPayload>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: '',
@@ -62,7 +63,7 @@ export function ProductForm({ product, open, onOpenChange, userRole }: ProductFo
         category: product.category,
         images: product.images,
         is_active: product.is_active,
-        variants: product.variants.map((v: any) => ({
+        variants: product.variants.map((v) => ({
           size: v.size,
           color: v.color,
           sku: v.sku,
@@ -81,7 +82,7 @@ export function ProductForm({ product, open, onOpenChange, userRole }: ProductFo
   const { mutate: crear, isPending: creando } = useCrearProducto()
   const { mutate: actualizar, isPending: actualizando } = useActualizarProducto(product?.id)
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: ProductPayload) => {
     if (isEditing) {
       actualizar(data, { onSuccess: () => onOpenChange(false) })
     } else {
@@ -89,8 +90,9 @@ export function ProductForm({ product, open, onOpenChange, userRole }: ProductFo
     }
   }
 
-  // Auto-slug
-  const name = form.watch('name')
+  // Auto-slug (useWatch en vez de form.watch: compatible con React Compiler)
+  const name = useWatch({ control: form.control, name: 'name' })
+  const category = useWatch({ control: form.control, name: 'category' })
   useEffect(() => {
     if (!isEditing && name) {
       form.setValue('slug', generateSlug(name))
@@ -201,9 +203,9 @@ export function ProductForm({ product, open, onOpenChange, userRole }: ProductFo
             <div className="border-t pt-6">
               <VariantManager 
                 control={form.control} 
-                category={form.watch('category')}
+                setValue={form.setValue}
+                category={category}
                 canViewCosts={canViewCosts}
-                isEditing={isEditing}
               />
               {form.formState.errors.variants && (
                 <p className="text-sm font-medium text-destructive mt-2">

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma/client'
 import { withAuth } from '@/lib/auth/guards'
-import { StockMovementType } from '@prisma/client'
+import { Prisma, StockMovementType } from '@prisma/client'
 
 export const GET = withAuth(async (req, { user }) => {
   const canView = ['SUPERADMIN', 'ADMIN', 'BODEGA'].includes(user.role)
@@ -17,13 +17,14 @@ export const GET = withAuth(async (req, { user }) => {
 
   const skip = (page - 1) * limit
 
-  const where: any = {}
+  const where: Prisma.StockMovementWhereInput = {}
   if (variantId) where.variant_id = variantId
   if (type) where.type = type
   if (from || to) {
-    where.created_at = {}
-    if (from) where.created_at.gte = new Date(from)
-    if (to) where.created_at.lte = new Date(to)
+    const createdAt: Prisma.DateTimeFilter = {}
+    if (from) createdAt.gte = new Date(from)
+    if (to) createdAt.lte = new Date(to)
+    where.created_at = createdAt
   }
 
   try {
@@ -49,7 +50,7 @@ export const GET = withAuth(async (req, { user }) => {
       page,
       totalPages: Math.ceil(total / limit)
     })
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: 'Error al obtener movimientos' }, { status: 500 })
   }
 })

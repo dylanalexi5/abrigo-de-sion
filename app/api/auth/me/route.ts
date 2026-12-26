@@ -29,7 +29,7 @@ export const GET = withAuth(async (req, { user }) => {
     // Calcular permisos basados en el rol
     const permissions = Object.entries(PERMISSIONS).reduce((acc, [resource, actions]) => {
       const allowedActions = Object.entries(actions)
-        .filter(([_, roles]) => roles.includes(dbUser.role as any))
+        .filter(([, roles]) => roles.includes(dbUser.role))
         .map(([action]) => action)
       
       if (allowedActions.length > 0) {
@@ -44,7 +44,7 @@ export const GET = withAuth(async (req, { user }) => {
         permissions
       }
     })
-  } catch (error: any) {
+  } catch (error) {
     console.error('API Me Error:', error)
     return NextResponse.json(
       { error: 'Error al obtener perfil' },

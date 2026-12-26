@@ -22,16 +22,24 @@ import {
   CheckCircle2, 
   Loader2,
   Tag,
-  User as UserIcon
+  User as UserIcon,
+  type LucideIcon
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import type { CheckoutInput } from '@/lib/validations/pos.schemas'
 
 interface CheckoutModalProps {
   isOpen: boolean
   onClose: () => void
 }
 
-const PAYMENT_METHODS = [
+const PAYMENT_METHODS: {
+  id: CheckoutInput['paymentMethod']
+  label: string
+  icon: LucideIcon
+  color: string
+  bg: string
+}[] = [
   { id: 'EFECTIVO', label: 'Efectivo', icon: Banknote, color: 'text-green-600', bg: 'bg-green-50' },
   { id: 'NEQUI', label: 'Nequi', icon: Smartphone, color: 'text-purple-600', bg: 'bg-purple-50' },
   { id: 'BANCOLOMBIA', label: 'Bancolombia', icon: CreditCard, color: 'text-blue-600', bg: 'bg-blue-50' },
@@ -81,8 +89,8 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
 
       clearCart()
       onClose()
-    } catch (err: any) {
-      toast.error('Error', { description: err.message })
+    } catch (err) {
+      toast.error('Error', { description: err instanceof Error ? err.message : undefined })
     } finally {
       setIsProcessing(false)
     }
@@ -112,7 +120,7 @@ export default function CheckoutModal({ isOpen, onClose }: CheckoutModalProps) {
                 return (
                   <button
                     key={method.id}
-                    onClick={() => setPaymentMethod(method.id as any)}
+                    onClick={() => setPaymentMethod(method.id)}
                     className={cn(
                       "flex items-center gap-3 p-4 rounded-xl border-2 transition-all text-left",
                       isActive 

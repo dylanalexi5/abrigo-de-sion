@@ -1,9 +1,33 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ProductWithVariants } from '@/types/products'
+import type { ProductWithVariants } from '@/types/products'
+import type { ProductPayload } from '@/lib/validations/products.schemas'
 
-export function useProductos(filters?: any) {
-  return useQuery({
+// Filtros que acepta GET /api/productos (se mandan como query string)
+export interface ProductosFilters {
+  page?: number
+  limit?: number
+  search?: string
+  category?: string
+  is_active?: boolean
+  stock_status?: string
+}
+
+export interface ProductosResponse {
+  data: ProductWithVariants[]
+  total: number
+  page: number
+  totalPages: number
+  stats: {
+    totalProductos: number
+    productosActivos: number
+    stockCritico: number
+    totalUnidades: number
+  }
+}
+
+export function useProductos(filters?: ProductosFilters) {
+  return useQuery<ProductosResponse>({
     queryKey: ['productos', filters],
     queryFn: async () => {
       const params = new URLSearchParams()
@@ -37,7 +61,7 @@ export function useProducto(id: string) {
 export function useCrearProducto() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: ProductPayload) => {
       const res = await fetch('/api/productos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -59,10 +83,10 @@ export function useCrearProducto() {
   })
 }
 
-export function useActualizarProducto(id: string) {
+export function useActualizarProducto(id: string | undefined) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (data: any) => {
+    mutationFn: async (data: ProductPayload) => {
       const res = await fetch(`/api/productos/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

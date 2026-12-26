@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ProductVariant } from '@prisma/client'
 
-interface PosProduct extends ProductVariant {
+export interface PosProduct extends ProductVariant {
   product: {
     name: string
     category: string

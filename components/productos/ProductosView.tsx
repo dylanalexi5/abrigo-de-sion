@@ -1,21 +1,22 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useCallback, useState } from 'react'
 import PageHeader from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
-import { Plus, Package, AlertTriangle, CheckCircle2, ShoppingBag } from 'lucide-react'
+import { Plus, Package, AlertTriangle, CheckCircle2, ShoppingBag, type LucideIcon } from 'lucide-react'
 import { ProductFilters } from './ProductFilters'
 import { ProductCard } from './ProductCard'
 import { ProductTable } from './ProductTable'
 import { ProductForm } from './ProductForm'
-import { useProductos } from '@/hooks/productos/use-productos'
+import { useProductos, type ProductosFilters } from '@/hooks/productos/use-productos'
+import type { ProductWithVariants } from '@/types/products'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export function ProductosView({ userRole }: { userRole: string }) {
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid')
-  const [filters, setFilters] = useState<any>({ page: 1, limit: 12 })
+  const [filters, setFilters] = useState<ProductosFilters>({ page: 1, limit: 12 })
   const [isFormOpen, setIsFormOpen] = useState(false)
-  const [editingProduct, setEditingProduct] = useState<any>(null)
+  const [editingProduct, setEditingProduct] = useState<ProductWithVariants | null>(null)
 
   const { data, isLoading } = useProductos(filters)
 
@@ -27,9 +28,14 @@ export function ProductosView({ userRole }: { userRole: string }) {
     totalUnidades: 0
   }
 
+  // Estable entre renders: ProductFilters lo usa como dependencia de su efecto
+  const handleFilterChange = useCallback((newFilters: ProductosFilters) => {
+    setFilters((prev) => ({ ...prev, ...newFilters }))
+  }, [])
+
   const handleEdit = (id: string) => {
-    const product = products.find((p: any) => p.id === id)
-    setEditingProduct(product)
+    const product = products.find((p) => p.id === id)
+    setEditingProduct(product ?? null)
     setIsFormOpen(true)
   }
 
@@ -86,7 +92,7 @@ export function ProductosView({ userRole }: { userRole: string }) {
       <ProductFilters 
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        onFilterChange={(newFilters) => setFilters({ ...filters, ...newFilters })}
+        onFilterChange={handleFilterChange}
         totalShowing={products.length}
         totalItems={data?.total || 0}
       />
@@ -100,7 +106,7 @@ export function ProductosView({ userRole }: { userRole: string }) {
       ) : products.length > 0 ? (
         viewMode === 'grid' ? (
           <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {products.map((product: any) => (
+            {products.map((product) => (
               <ProductCard 
                 key={product.id} 
                 product={product} 
@@ -134,7 +140,15 @@ export function ProductosView({ userRole }: { userRole: string }) {
   )
 }
 
-function StatCard({ title, value, icon: Icon, color, bg }: any) {
+interface StatCardProps {
+  title: string
+  value: number
+  icon: LucideIcon
+  color: string
+  bg: string
+}
+
+function StatCard({ title, value, icon: Icon, color, bg }: StatCardProps) {
   return (
     <div className={`p-4 rounded-xl border border-[#C8A96E]/10 bg-white flex items-center gap-4`}>
       <div className={`p-3 rounded-lg ${bg}`}>
