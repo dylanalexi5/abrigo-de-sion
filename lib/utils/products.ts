@@ -1,5 +1,6 @@
-import { ProductCategory } from '@prisma/client'
-import { prisma } from '@/lib/prisma/client'
+// Utilidades puras: se usan en el formulario del cliente, así que este archivo
+// no puede importar el cliente de Prisma (solo tipos).
+import type { ProductCategory } from '@prisma/client'
 
 export function generateSlug(name: string): string {
   return name
@@ -30,16 +31,6 @@ export function generateSKU(category: ProductCategory, color: string, size: stri
   const sizeCode = size.toUpperCase()
 
   return `ABR-${catCode}-${colorCode}-${sizeCode}`
-}
-
-export async function isSKUUnique(sku: string, excludeId?: string): Promise<boolean> {
-  const variant = await prisma.productVariant.findFirst({
-    where: {
-      sku: { equals: sku, mode: 'insensitive' },
-      NOT: excludeId ? { id: excludeId } : undefined,
-    },
-  })
-  return !variant
 }
 
 export function validateMargen(salePrice: number, costPrice: number): {

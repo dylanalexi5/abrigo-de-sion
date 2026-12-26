@@ -82,4 +82,15 @@ describe('POST /api/auth/login', () => {
       internal_user_id: null,
     })
   })
+
+  it('si algo falla, responde 500 sin el detalle interno del error', async () => {
+    findUnique.mockRejectedValue(new Error('connect ECONNREFUSED 10.0.0.5:5432'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const res = await login()
+    const body = await res.json()
+
+    expect(res.status).toBe(500)
+    expect(body).toEqual({ error: 'Error al iniciar sesión' })
+  })
 })
