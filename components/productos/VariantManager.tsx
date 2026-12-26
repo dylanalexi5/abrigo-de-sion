@@ -9,17 +9,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { generateSKU, validateMargen } from '@/lib/utils/products'
 import { ProductCategory } from '@prisma/client'
-import { Control, useFieldArray, useWatch } from 'react-hook-form'
+import { type Control, type UseFormSetValue, useFieldArray, useWatch } from 'react-hook-form'
+import type { ProductFormValues, ProductPayload } from '@/lib/validations/products.schemas'
+
+type ProductFormControl = Control<ProductFormValues, unknown, ProductPayload>
+type VariantFormValues = ProductFormValues['variants'][number]
 
 interface VariantManagerProps {
-  control: Control<any>
+  control: ProductFormControl
+  setValue: UseFormSetValue<ProductFormValues>
   category: ProductCategory
   canViewCosts: boolean
-  isEditing?: boolean
 }
 
-export function VariantManager({ control, category, canViewCosts, isEditing }: VariantManagerProps) {
-  const { fields, append, remove, update } = useFieldArray({
+export function VariantManager({ control, setValue, category, canViewCosts }: VariantManagerProps) {
+  const { fields, append, remove } = useFieldArray({
     control,
     name: 'variants'
   })
@@ -74,6 +78,7 @@ export function VariantManager({ control, category, canViewCosts, isEditing }: V
                 key={field.id}
                 index={index}
                 control={control}
+                setValue={setValue}
                 category={category}
                 canViewCosts={canViewCosts}
                 onRemove={() => remove(index)}
@@ -91,29 +96,38 @@ export function VariantManager({ control, category, canViewCosts, isEditing }: V
   )
 }
 
-function VariantRow({ index, control, category, canViewCosts, onRemove }: any) {
+interface VariantRowProps {
+  index: number
+  control: ProductFormControl
+  setValue: UseFormSetValue<ProductFormValues>
+  category: ProductCategory
+  canViewCosts: boolean
+  onRemove: () => void
+}
+
+function VariantRow({ index, control, setValue, category, canViewCosts, onRemove }: VariantRowProps) {
   const [skuLocked, setSkuLocked] = React.useState(true)
   
-  const values = useWatch({
+  const values: Partial<VariantFormValues> | undefined = useWatch({
     control,
     name: `variants.${index}`
   })
 
-  const { size, color, sku, sale_price, cost_price } = values || {}
+  const { size, color, sku, sale_price, cost_price } = values ?? {}
 
   // Auto-generation de SKU
   React.useEffect(() => {
     if (skuLocked && category && color && size) {
       const generated = generateSKU(category, color, size)
       if (generated !== sku) {
-        // @ts-ignore - Acceso directo para evitar pasar setValue por todo el árbol si es necesario, 
-        // aunque lo mejor es usar el método oficial
-        control._setValue(`variants.${index}.sku`, generated)
+        setValue(`variants.${index}.sku`, generated)
       }
     }
-  }, [category, color, size, skuLocked, index, control, sku])
+  }, [category, color, size, skuLocked, index, setValue, sku])
 
-  const marginInfo = canViewCosts ? validateMargen(sale_price, cost_price) : null
+  // Number(): mientras el campo no tiene valor llega undefined y validateMargen
+  // se comporta igual con NaN
+  const marginInfo = canViewCosts ? validateMargen(Number(sale_price), Number(cost_price)) : null
 
   return (
     <TableRow className="border-[#C8A96E]/10 group">
@@ -208,7 +222,7 @@ function VariantRow({ index, control, category, canViewCosts, onRemove }: any) {
       <TableCell className="p-2">
         <Switch 
           {...control.register(`variants.${index}.is_active`)} 
-          onCheckedChange={(checked) => control.setValue(`variants.${index}.is_active`, checked)}
+          onCheckedChange={(checked) => setValue(`variants.${index}.is_active`, checked)}
           checked={values?.is_active}
           className="scale-75 data-[state=checked]:bg-[#7B3F00]"
         />
