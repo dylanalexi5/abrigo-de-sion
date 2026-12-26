@@ -11,8 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-interface Column<T> {
+export interface Column<T> {
   header: string
+  id?: string
   accessorKey?: keyof T | string
   cell?: (item: T) => React.ReactNode
   className?: string

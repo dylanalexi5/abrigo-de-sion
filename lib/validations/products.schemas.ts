@@ -32,6 +32,10 @@ export const productSchema = z.object({
     .min(1, 'Agrega al menos una variante'),
 })
 
+// Valores del formulario (antes de aplicar defaults) y payload ya validado
+export type ProductFormValues = z.input<typeof productSchema>
+export type ProductPayload = z.output<typeof productSchema>
+
 export const productUpdateSchema = productSchema.partial()
   .extend({ id: z.string().uuid() })
 

@@ -14,7 +14,7 @@ import { useMetodosPago } from '@/hooks/dashboard/use-metodos-pago'
 import { useTopProductos } from '@/hooks/dashboard/use-top-productos'
 import { useAlertas, useMarcarAlertaLeida } from '@/hooks/dashboard/use-alertas'
 import { useDashboardStore } from '@/stores/dashboard.store'
-import { formatCOP, formatPercent } from '@/lib/utils/format'
+import { formatCOP, type DatePeriod } from '@/lib/utils/format'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
@@ -45,7 +45,7 @@ export default function DashboardView() {
   const { data: alertas, isLoading: loadingAlertas } = useAlertas()
   const { mutate: marcarLeida } = useMarcarAlertaLeida()
 
-  const periodos = [
+  const periodos: { id: DatePeriod; label: string }[] = [
     { id: 'today', label: 'Hoy' },
     { id: 'week', label: 'Semana' },
     { id: 'month', label: 'Mes' },
@@ -76,7 +76,7 @@ export default function DashboardView() {
                     ? "bg-brand-primary text-white shadow-sm hover:bg-brand-primary" 
                     : "text-gray-500 hover:bg-gray-50"
                 )}
-                onClick={() => setPeriodo(p.id as any)}
+                onClick={() => setPeriodo(p.id)}
               >
                 {p.label}
               </Button>

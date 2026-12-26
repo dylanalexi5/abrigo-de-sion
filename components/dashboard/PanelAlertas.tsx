@@ -1,6 +1,7 @@
 'use client'
 
 import { 
+  type LucideIcon,
   AlertTriangle, 
   Package, 
   CreditCard, 
@@ -30,7 +31,7 @@ interface PanelAlertasProps {
   isLoading?: boolean
 }
 
-const ALERT_CONFIG: Record<string, { icon: any, color: string, bg: string }> = {
+const ALERT_CONFIG: Record<string, { icon: LucideIcon, color: string, bg: string }> = {
   STOCK_BAJO: { icon: Package, color: 'text-yellow-600', bg: 'bg-yellow-50' },
   CAJA_DESCUADRADA: { icon: CreditCard, color: 'text-red-600', bg: 'bg-red-50' },
   VENTA_CANCELADA: { icon: Trash2, color: 'text-orange-600', bg: 'bg-orange-50' },

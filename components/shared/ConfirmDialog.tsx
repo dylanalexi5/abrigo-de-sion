@@ -10,14 +10,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
 import { Loader2 } from 'lucide-react'
 import { useUIStore } from '@/stores/ui.store'
 
 // Nota: se requiere instalar alert-dialog de shadcn
 export default function ConfirmDialog() {
-  const confirmDialog = useUIStore((state: any) => state.confirmDialog)
-  const closeConfirmDialog = useUIStore((state: any) => state.closeConfirmDialog)
+  const confirmDialog = useUIStore((state) => state.confirmDialog)
+  const closeConfirmDialog = useUIStore((state) => state.closeConfirmDialog)
 
   if (!confirmDialog) return null
 

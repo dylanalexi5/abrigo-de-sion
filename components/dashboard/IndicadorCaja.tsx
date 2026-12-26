@@ -3,7 +3,6 @@
 import { Wallet, ArrowRight, CheckCircle2, History } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { formatCOP } from '@/lib/utils/format'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'

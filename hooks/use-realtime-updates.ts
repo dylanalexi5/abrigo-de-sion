@@ -7,6 +7,11 @@ import { toast } from 'sonner'
 import * as React from 'react'
 import { AlertCircle, Package, TrendingUp } from 'lucide-react'
 import type { RealtimePostgresInsertPayload } from '@supabase/supabase-js'
+import type { AlertType } from '@prisma/client'
+
+// Columnas que se leen de cada INSERT recibido por Supabase Realtime
+type SystemAlertRow = { type: AlertType; title: string; message: string }
+type SaleRow = { total_amount: number }
 
 export function useRealtimeAlerts() {
   const supabase = createClient()
@@ -16,8 +21,8 @@ export function useRealtimeAlerts() {
     const channel = supabase.channel('realtime-system-alerts')
       .on('postgres_changes', 
         { event: 'INSERT', schema: 'public', table: 'system_alerts' }, 
-        (payload: RealtimePostgresInsertPayload<any>) => {
-          const newAlert = payload.new as any
+        (payload: RealtimePostgresInsertPayload<SystemAlertRow>) => {
+          const newAlert = payload.new
           
           // 1. Invalidar queries para refrescar UI
           queryClient.invalidateQueries({ queryKey: ['dashboard', 'alertas'] })
@@ -47,13 +52,13 @@ export function useRealtimeAlerts() {
       )
       .on('postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'sales' },
-        (payload: RealtimePostgresInsertPayload<any>) => {
+        (payload: RealtimePostgresInsertPayload<SaleRow>) => {
            // Notificar nueva venta
            queryClient.invalidateQueries({ queryKey: ['dashboard', 'kpis'] })
            queryClient.invalidateQueries({ queryKey: ['dashboard', 'ventas-diarias'] })
            
            toast.success('¡Nueva Venta!', {
-             description: `Se registró una venta por ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format((payload.new as any).total_amount)}`,
+             description: `Se registró una venta por ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(payload.new.total_amount)}`,
              icon: React.createElement(TrendingUp, { className: "h-4 w-4 text-green-500" })
            })
         }

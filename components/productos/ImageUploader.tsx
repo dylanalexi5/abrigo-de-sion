@@ -2,8 +2,8 @@
 
 import React, { useCallback, useState } from 'react'
 import { useDropzone } from 'react-dropzone'
-import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
-import { Image as ImageIcon, X, Upload, Loader2, GripVertical } from 'lucide-react'
+import { DragDropContext, Droppable, Draggable, type DropResult } from '@hello-pangea/dnd'
+import { X, Upload, Loader2, GripVertical } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -51,8 +51,9 @@ export function ImageUploader({
         setUploadProgress(((i + 1) / acceptedFiles.length) * 100)
       }
       onChange(newUrls)
-    } catch (error: any) {
-      toast.error(error.message || 'Error al subir imágenes')
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ''
+      toast.error(message || 'Error al subir imágenes')
     } finally {
       setIsUploading(false)
       setUploadProgress(0)
@@ -65,7 +66,7 @@ export function ImageUploader({
     onChange(newUrls)
   }
 
-  const onDragEnd = (result: any) => {
+  const onDragEnd = (result: DropResult) => {
     if (!result.destination) return
 
     const items = Array.from(value)

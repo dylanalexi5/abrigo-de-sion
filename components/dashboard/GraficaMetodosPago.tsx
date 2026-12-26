@@ -62,7 +62,7 @@ export default function GraficaMetodosPago({ data, isLoading = false }: GraficaM
             />
             <Tooltip 
               cursor={{ fill: 'transparent' }}
-              formatter={(value: any) => [formatCOP(typeof value === 'number' ? value : 0), 'Monto']}
+              formatter={(value) => [formatCOP(typeof value === 'number' ? value : 0), 'Monto']}
               contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)' }}
             />
             <Bar dataKey="total" radius={[0, 4, 4, 0]} barSize={20}>

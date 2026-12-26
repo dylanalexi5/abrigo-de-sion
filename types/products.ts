@@ -23,6 +23,14 @@ export type VariantWithProduct = Prisma.ProductVariantGetPayload<{
   }
 }>
 
+// Movimiento de stock tal como lo devuelve GET /api/inventario/movimientos
+export type StockMovementWithRelations = Prisma.StockMovementGetPayload<{
+  include: {
+    variant: { include: { product: { select: { name: true } } } }
+    user: { select: { name: true } }
+  }
+}>
+
 // Para el formulario de creación/edición
 export interface ProductFormData {
   name: string

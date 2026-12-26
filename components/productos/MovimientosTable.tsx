@@ -1,13 +1,22 @@
 'use client'
 
 import React from 'react'
-import { DataTable } from '@/components/shared/DataTable'
 import { Badge } from '@/components/ui/badge'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { ArrowUpRight, ArrowDownLeft, ShieldAlert, ShoppingBag, RotateCcw } from 'lucide-react'
+import { ArrowUpRight, ArrowDownLeft, ShieldAlert, ShoppingBag, RotateCcw, type LucideIcon } from 'lucide-react'
+import { DataTable, type Column } from '@/components/shared/DataTable'
+import type { StockMovementWithRelations } from '@/types/products'
 
-const TYPE_CONFIG: any = {
+type Movimiento = StockMovementWithRelations
+
+interface TypeConfig {
+  label: string
+  icon?: LucideIcon
+  className: string
+}
+
+const TYPE_CONFIG: Record<string, TypeConfig> = {
   VENTA: { label: 'Venta', icon: ArrowUpRight, className: 'bg-red-50 text-red-700' },
   COMPRA: { label: 'Ingreso', icon: ArrowDownLeft, className: 'bg-green-50 text-green-700' },
   DEVOLUCION: { label: 'Devolución', icon: RotateCcw, className: 'bg-blue-50 text-blue-700' },
@@ -15,18 +24,18 @@ const TYPE_CONFIG: any = {
   ANULACION_VENTA: { label: 'Anulación', icon: ShoppingBag, className: 'bg-purple-50 text-purple-700' },
 }
 
-export function MovimientosTable({ movements }: { movements: any[] }) {
-  const columns = [
+export function MovimientosTable({ movements }: { movements: Movimiento[] }) {
+  const columns: Column<Movimiento>[] = [
     {
       header: 'Fecha',
       accessorKey: 'created_at',
-      cell: (m: any) => format(new Date(m.created_at), "d MMM, h:mm b", { locale: es })
+      cell: (m: Movimiento) => format(new Date(m.created_at), "d MMM, h:mm b", { locale: es })
     },
     {
       header: 'Tipo',
       accessorKey: 'type',
-      cell: (m: any) => {
-        const config = TYPE_CONFIG[m.type] || { label: m.type, className: 'bg-muted' }
+      cell: (m: Movimiento) => {
+        const config: TypeConfig = TYPE_CONFIG[m.type] || { label: m.type, className: 'bg-muted' }
         const Icon = config.icon
         return (
           <Badge className={`flex items-center gap-1 font-medium ${config.className}`}>
@@ -38,7 +47,7 @@ export function MovimientosTable({ movements }: { movements: any[] }) {
     },
     {
       header: 'Producto',
-      cell: (m: any) => {
+      cell: (m: Movimiento) => {
         return (
           <div className="flex flex-col">
             <span className="font-medium text-[#7B3F00]">{m.variant.product.name}</span>
@@ -50,7 +59,7 @@ export function MovimientosTable({ movements }: { movements: any[] }) {
     {
       header: 'Cantidad',
       accessorKey: 'quantity_change',
-      cell: (m: any) => (
+      cell: (m: Movimiento) => (
         <span className={`font-bold ${m.quantity_change > 0 ? 'text-green-600' : 'text-red-600'}`}>
           {m.quantity_change > 0 ? '+' : ''}{m.quantity_change}
         </span>
@@ -59,18 +68,18 @@ export function MovimientosTable({ movements }: { movements: any[] }) {
     {
       header: 'Saldo',
       accessorKey: 'quantity_after',
-      cell: (m: any) => <span className="font-medium">{m.quantity_after}</span>
+      cell: (m: Movimiento) => <span className="font-medium">{m.quantity_after}</span>
     },
     {
       header: 'Motivo / Ref',
       accessorKey: 'reason',
-      cell: (m: any) => <span className="text-xs text-muted-foreground truncate max-w-[150px]">{m.reason}</span>
+      cell: (m: Movimiento) => <span className="text-xs text-muted-foreground truncate max-w-[150px]">{m.reason}</span>
     },
     {
       header: 'Usuario',
-      cell: (m: any) => m.user?.name || 'Sistema'
+      cell: (m: Movimiento) => m.user?.name || 'Sistema'
     }
   ]
 
-  return <DataTable columns={columns as any} data={movements} />
+  return <DataTable columns={columns} data={movements} />
 }

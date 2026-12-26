@@ -7,9 +7,16 @@ import { formatCOP } from '@/lib/utils/format'
 import { formatDistanceToNow } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { cn } from '@/lib/utils'
+import type { RealtimePostgresInsertPayload } from '@supabase/supabase-js'
+
+// Columnas de la tabla `sales` que usa el ticker (vía Supabase, no Prisma)
+interface UltimaVenta {
+  total_amount: number
+  created_at: string
+}
 
 export default function TickerUltimaVenta() {
-  const [ultimaVenta, setUltimaVenta] = useState<any>(null)
+  const [ultimaVenta, setUltimaVenta] = useState<UltimaVenta | null>(null)
   const [show, setShow] = useState(false)
   const supabase = createClient()
 
@@ -35,7 +42,7 @@ export default function TickerUltimaVenta() {
     const channel = supabase.channel('dashboard-sales')
       .on('postgres_changes', 
         { event: 'INSERT', schema: 'public', table: 'sales' }, 
-        (payload) => {
+        (payload: RealtimePostgresInsertPayload<UltimaVenta>) => {
           setUltimaVenta(payload.new)
           // Animación de refresco
           setShow(false)

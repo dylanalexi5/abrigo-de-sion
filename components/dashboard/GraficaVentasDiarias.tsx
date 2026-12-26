@@ -29,7 +29,7 @@ export default function GraficaVentasDiarias({ data, isLoading = false }: Grafic
   }
 
   // Formatear eje X (15 Mar)
-  const formatXAxis = (tick: any) => {
+  const formatXAxis = (tick: unknown) => {
     if (typeof tick !== 'string') return String(tick)
     const parts = tick.split('-')
     if (parts.length < 3) return tick
@@ -39,7 +39,7 @@ export default function GraficaVentasDiarias({ data, isLoading = false }: Grafic
   }
 
   // Formatear eje Y ($1M)
-  const formatYAxis = (value: any) => {
+  const formatYAxis = (value: unknown) => {
     if (typeof value !== 'number') return String(value)
     if (value >= 1000000) return `$${(value / 1000000).toFixed(1)}M`
     if (value >= 1000) return `$${(value / 1000).toFixed(0)}K`
@@ -82,7 +82,7 @@ export default function GraficaVentasDiarias({ data, isLoading = false }: Grafic
             <Tooltip
               contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
               itemStyle={{ fontSize: '12px', fontWeight: 'bold' }}
-              formatter={(value: any) => [formatCOP(typeof value === 'number' ? value : 0), 'Total']}
+              formatter={(value) => [formatCOP(typeof value === 'number' ? value : 0), 'Total']}
               labelFormatter={formatXAxis}
             />
             <Area

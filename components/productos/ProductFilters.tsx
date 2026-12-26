@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button'
 import { LayoutGrid, List, Search, X } from 'lucide-react'
 import { ProductCategory } from '@prisma/client'
 import { useState, useEffect } from 'react'
+import type { ProductosFilters } from '@/hooks/productos/use-productos'
 
 interface ProductFiltersProps {
-  onFilterChange: (filters: any) => void
+  onFilterChange: (filters: ProductosFilters) => void
   viewMode: 'grid' | 'table'
   onViewModeChange: (mode: 'grid' | 'table') => void
   totalShowing: number
@@ -38,7 +39,7 @@ export function ProductFilters({
     }, 300)
 
     return () => clearTimeout(delayDebounceFn)
-  }, [search, category, status, stock])
+  }, [search, category, status, stock, onFilterChange])
 
   const clearFilters = () => {
     setSearch('')
